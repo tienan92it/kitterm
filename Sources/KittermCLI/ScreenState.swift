@@ -59,6 +59,9 @@ enum ScreenState {
         if let hit = firstMatch(workingRules, in: lines) {
             return Result(state: hit.rule.state, rule: hit.rule.name, line: hit.line)
         }
+        if programIsAgy(foregroundProgram), let hit = firstMatch(agyWorkingRules, in: lines) {
+            return Result(state: hit.rule.state, rule: hit.rule.name, line: hit.line)
+        }
         if let hit = firstMatch(ownJobRules, in: lines) {
             return Result(state: hit.rule.state, rule: hit.rule.name, line: hit.line)
         }
@@ -94,6 +97,11 @@ enum ScreenState {
             test: { $0.contains("Trust folder (") || $0.contains("Do you trust this folder") }
         ),
         Rule(
+            state: .trustDialog,
+            name: "trust-dialog: Antigravity \"trust this workspace\"",
+            test: { $0.contains("trust this workspace") || $0.contains("Trust this workspace") || $0.contains("Do you trust the files in this folder") }
+        ),
+        Rule(
             state: .permissionDialog,
             name: "permission-dialog: \"Do you want to proceed\"",
             test: { $0.contains("Do you want to proceed") }
@@ -102,6 +110,11 @@ enum ScreenState {
             state: .permissionDialog,
             name: "permission-dialog: Gemini CLI \"Allow once\"",
             test: { $0.contains("Allow once") || $0.contains("Allow for this session") }
+        ),
+        Rule(
+            state: .permissionDialog,
+            name: "permission-dialog: Antigravity tool confirmation",
+            test: { $0.contains("Allow this tool") || $0.contains("Confirm tool") || $0.contains("Always Allow") }
         ),
     ]
 
@@ -132,6 +145,16 @@ enum ScreenState {
         ),
     ]
 
+    /// Antigravity CLI working indicators, checked only when `agy` holds the
+    /// foreground so Claude Code's "Esc to cancel" footer never false-matches.
+    private static let agyWorkingRules: [Rule] = [
+        Rule(
+            state: .working,
+            name: "working: Antigravity \"esc to interrupt/cancel\"",
+            test: { matches(agyWorkingPattern, $0) }
+        ),
+    ]
+
     /// `waiting-on-own-job-1`: the status bar prints "· 1 shell · ← 2
     /// agents" once a background job outlives the turn. The same screen's
     /// scrollback also carries "· done 12:54 PM · 1 shell still running" —
@@ -153,6 +176,11 @@ enum ScreenState {
             state: .waitingOnOwnJob,
             name: "waiting-on-own-job: Gemini CLI background shell count",
             test: { matches(geminiOwnJobPattern, $0) }
+        ),
+        Rule(
+            state: .waitingOnOwnJob,
+            name: "waiting-on-own-job: Antigravity background task count",
+            test: { matches(agyOwnJobPattern, $0) }
         ),
     ]
 
@@ -177,8 +205,14 @@ enum ScreenState {
     private static let geminiWorkingPattern: NSRegularExpression = {
         try! NSRegularExpression(pattern: "\\(esc to cancel,\\s*\\d")
     }()
+    private static let agyWorkingPattern: NSRegularExpression = {
+        try! NSRegularExpression(pattern: "(?i)\\b(?:press\\s+)?esc\\s+to\\s+(?:interrupt|cancel)\\b")
+    }()
     private static let geminiOwnJobPattern: NSRegularExpression = {
         try! NSRegularExpression(pattern: "\\b\\d+\\s+background\\s+shells?\\b")
+    }()
+    private static let agyOwnJobPattern: NSRegularExpression = {
+        try! NSRegularExpression(pattern: "\\b\\d+\\s+background\\s+(?:tasks?|commands?)\\b")
     }()
 
     private static func matches(_ pattern: NSRegularExpression, _ line: String) -> Bool {
@@ -212,7 +246,8 @@ enum ScreenState {
                 line: line
             )
         }
-        if programIsGemini(foregroundProgram), let remainder = geminiPromptRemainder(of: rawLine) {
+        if (programIsGemini(foregroundProgram) || programIsAgy(foregroundProgram)),
+           let remainder = geminiPromptRemainder(of: rawLine) {
             let line = Line(index: cursor.row, text: rawLine)
             let trimmed = remainder.trimmingCharacters(in: .whitespaces)
             if trimmed.isEmpty || isDimPlaceholder(trimmed) || isGeminiPlaceholder(trimmed) {
@@ -265,6 +300,8 @@ enum ScreenState {
     private static func isGeminiPlaceholder(_ remainder: String) -> Bool {
         remainder.hasPrefix("Type your message")
             || remainder.hasPrefix("{dim}Type your message")
+            || remainder.hasPrefix("Ask anything")
+            || remainder.hasPrefix("{dim}Ask anything")
     }
 
     // MARK: - agent-exited
@@ -272,7 +309,7 @@ enum ScreenState {
     private static let agentExitedRuleName = "agent-exited: no claude in foregroundProgram"
 
     private static func programIsAgent(_ foregroundProgram: String?) -> Bool {
-        programIsClaude(foregroundProgram) || programIsGemini(foregroundProgram)
+        programIsClaude(foregroundProgram) || programIsGemini(foregroundProgram) || programIsAgy(foregroundProgram)
     }
 
     private static func programIsClaude(_ foregroundProgram: String?) -> Bool {
@@ -283,5 +320,11 @@ enum ScreenState {
     private static func programIsGemini(_ foregroundProgram: String?) -> Bool {
         guard let foregroundProgram else { return false }
         return foregroundProgram.lowercased().contains("gemini")
+    }
+
+    private static func programIsAgy(_ foregroundProgram: String?) -> Bool {
+        guard let foregroundProgram else { return false }
+        let lower = foregroundProgram.lowercased()
+        return lower == "agy" || lower.hasSuffix("/agy") || lower.contains("antigravity")
     }
 }

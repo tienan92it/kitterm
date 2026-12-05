@@ -95,8 +95,14 @@ public struct ModelPricing: Equatable, Sendable {
             rest = String(rest.dropLast(ModelName.longContextSuffix.count))
         }
         var parts = rest.split(separator: "-", omittingEmptySubsequences: false).map(String.init)
-        if let last = parts.last, last.count == 8, last.allSatisfy(\.isNumber), parts.count > 1 {
-            parts.removeLast()
+        while let last = parts.last, parts.count > 1 {
+            if last.count == 8, last.allSatisfy(\.isNumber) {
+                parts.removeLast()
+            } else if last == "low" || last == "medium" || last == "high" || last == "xhigh" || last == "max" {
+                parts.removeLast()
+            } else {
+                break
+            }
         }
         return table[parts.joined(separator: "-")]
     }
@@ -105,7 +111,8 @@ public struct ModelPricing: Equatable, Sendable {
         let rest = String(id.dropFirst(ModelName.geminiPrefix.count))
         var parts = rest.split(separator: "-", omittingEmptySubsequences: false).map(String.init)
         while let last = parts.last, parts.count > 1 {
-            if last == "customtools" || last == "preview" || last == "exp" || last == "high" || last == "medium" || last == "low" {
+            if last == "customtools" || last == "preview" || last == "exp"
+                || last == "high" || last == "xhigh" || last == "medium" || last == "low" || last == "max" {
                 parts.removeLast()
             } else if last.count == 8, last.allSatisfy(\.isNumber) {
                 parts.removeLast()

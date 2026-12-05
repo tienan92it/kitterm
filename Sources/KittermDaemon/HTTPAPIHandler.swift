@@ -1029,7 +1029,7 @@ final class HTTPAPIHandler: ChannelInboundHandler, RemovableChannelHandler, @unc
         let read = loop.makePromise(of: (HTTPResponseStatus, String).self)
         TranscriptBill.queue.async {
             let outcome: TranscriptBill.Outcome
-            if preferEstimate && GeminiTranscript.isGeminiTranscript(path: transcript) {
+            if preferEstimate && (GeminiTranscript.isGeminiTranscript(path: transcript) || AgyTranscript.isAgyTranscript(path: transcript)) {
                 outcome = .noBill(.noCostStateLine)
             } else {
                 outcome = TranscriptBill.read(path: transcript)
@@ -3660,7 +3660,7 @@ final class HTTPAPIHandler: ChannelInboundHandler, RemovableChannelHandler, @unc
             return
         }
         let event = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any]
-        let name = event?["hook_event_name"] as? String
+        let name = (event?["hook_event_name"] as? String) ?? (event?["hookEventName"] as? String)
 
         // Which pane asked. The daemon exports KITTERM_SESSION_ID into every
         // shell it spawns; the hook config carries it back in this header.
@@ -3761,7 +3761,7 @@ final class HTTPAPIHandler: ChannelInboundHandler, RemovableChannelHandler, @unc
             // stream does not wake a foreman once per call.
             if let sessionID, let session {
                 switch name {
-                case "PreToolUse", "BeforeTool", "BeforeAgent":
+                case "PreToolUse", "PreInvocation", "BeforeTool", "BeforeAgent":
                     if session.recordAgentStatus(.working, message: nil) {
                         emitAgentStatus(sessionID, session: session, report: .working, message: nil)
                     }
@@ -3776,15 +3776,23 @@ final class HTTPAPIHandler: ChannelInboundHandler, RemovableChannelHandler, @unc
                         emitAgentStatus(sessionID, session: session, report: .needsInput, message: message)
                     }
                 case "Stop", "AfterAgent":
-                    if session.recordAgentStatus(.completed, message: nil) {
+                    // Antigravity's Stop hook sets `fullyIdle: false` when
+                    // background commands are still running; only mark the
+                    // session completed once it is idle.
+                    if (event?["fullyIdle"] as? Bool) != false,
+                       session.recordAgentStatus(.completed, message: nil) {
                         emitAgentStatus(sessionID, session: session, report: .completed, message: nil)
                     }
                 default:
                     break
                 }
             }
+            let isAgyHook = event?["hookEventName"] is String
+            let responseBody = (isAgyHook && (name == "PreToolUse" || name == "Stop"))
+                ? #"{"decision":"allow"}"#
+                : "{}"
             writeJSON(
-                status: .ok, body: "{}",
+                status: .ok, body: responseBody,
                 context: context, version: head.version, keepAlive: head.isKeepAlive
             )
             return

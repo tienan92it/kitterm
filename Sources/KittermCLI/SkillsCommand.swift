@@ -2,15 +2,19 @@ import Foundation
 
 /// `kitterm skills install|list` — the reference foreman skills under
 /// `examples/foreman/`, embedded in the binary as `ForemanSkills`, written
-/// where Gemini CLI (default) or Claude Code reads a skill:
+/// where Antigravity CLI (default), Gemini CLI, or Claude Code reads a skill:
 /// `<dir>/<name>/SKILL.md`, with the crew policy and settings files beside
 /// the `foreman-loop` skill.
 enum SkillsCommand {
-    static let usage = "usage: kitterm skills install [--agent gemini|claude] [--dir <path>] | list"
+    static let usage = "usage: kitterm skills install [--agent agy|gemini|claude] [--dir <path>] | list"
 
-    /// Where `install` writes without `--dir` or `--agent` (Gemini CLI default).
+    /// Where `install` writes without `--dir` or `--agent` (Antigravity CLI default).
     static var defaultDirectory: String {
-        geminiDefaultDirectory
+        agyDefaultDirectory
+    }
+
+    static var agyDefaultDirectory: String {
+        NSHomeDirectory() + "/.gemini/config/skills"
     }
 
     static var geminiDefaultDirectory: String {
@@ -43,7 +47,7 @@ enum SkillsCommand {
         }
     }
 
-    /// Parse `[--agent gemini|claude] [--dir <path>]`. A relative path is
+    /// Parse `[--agent agy|gemini|claude] [--dir <path>]`. A relative path is
     /// taken from the cwd; a leading `~` is the home directory.
     private static func directory(_ args: [String]) throws -> String {
         var directory: String?
@@ -80,12 +84,14 @@ enum SkillsCommand {
             return FileManager.default.currentDirectoryPath + "/" + directory
         }
         switch agent {
-        case nil, "gemini":
+        case nil, "agy":
+            return agyDefaultDirectory
+        case "gemini":
             return geminiDefaultDirectory
         case "claude":
             return claudeDefaultDirectory
         case let other?:
-            throw CLIError.usage("unknown agent \(other); expected gemini or claude\n\(usage)")
+            throw CLIError.usage("unknown agent \(other); expected agy, gemini, or claude\n\(usage)")
         }
     }
 

@@ -227,29 +227,32 @@ This file holds the section `AGENTS.md` carried until 2026-11-10 (goal `lean-con
 - `examples/foreman/crew-policy.toml` (embedded as `ForemanSkills.crewPolicy`,
   for Gemini CLI `--policy`) and `examples/foreman/crew-settings.json`
   (embedded as `ForemanSkills.crewSettings`, for Claude Code `--settings`) are
-  the guardrail files of a crew session. `kitterm skills install` writes both
-  under `<dir>/foreman-loop/` (default `~/.gemini/skills`; `--agent claude`
-  writes to `~/.claude/skills`). The skill starts each Gemini CLI crew with
-  `KITTERM_ROUND_GUARD=1 gemini --model <id> --skip-trust --policy <crew-policy.toml>`,
-  so no session of the foreman or the human reads the crew policy or enables
-  the dynamic guard. Both files refuse `gh pr merge`, `kitterm start`, `stop`
-  and `restart`, and edits under `.github/workflows/`, `docs/goals/*/goal.md`,
-  or `docs/goals/*/corpus/`. `CrewSettingsTests` pins both files and their
+  the static guardrail files of a crew session. `kitterm skills install` writes
+  the skills and support files under `<dir>/foreman-loop/` (default
+  `~/.gemini/config/skills` for Antigravity CLI; `--agent gemini` writes to
+  `~/.gemini/skills`; `--agent claude` writes to `~/.claude/skills`). The skill
+  starts each Antigravity CLI crew with
+  `KITTERM_ROUND_GUARD=1 agy --model <id> --mode auto`, so no session of the
+  foreman or the human enables the dynamic crew guard. Both static files and
+  the dynamic guard refuse `gh pr merge`, `kitterm start`, `stop` and
+  `restart`, and edits under `.github/workflows/`, `docs/goals/*/goal.md`, or
+  `docs/goals/*/corpus/`. `CrewSettingsTests` pins the support files and their
   embedded copies.
 - `kitterm round guard [--check]` (`RoundGuard.swift`) is the dynamic tool
   guard for what a static prefix rule cannot match. It reads hook JSON on stdin
-  (not with `--check`) from either Claude Code (`PreToolUse` on `Bash`) or
-  Gemini CLI (`BeforeTool` on `run_shell_command`, `ShellTool`, `write_file`,
-  and `replace`, invoked automatically by `kitterm hooks relay` when
-  `KITTERM_ROUND_GUARD=1`). It splits shell commands at `&&`, `||`, `;`, `|`, a
-  newline and a parenthesis, follows `cd` and `git -C`, `--git-dir` and
-  `--work-tree`, and reads past compound keywords, wrappers, substitutions,
-  `sh -c`/`bash -c`/`zsh -c`/`eval`, and shell here-documents. It exits 2 with
-  the reason on stderr for force pushes, pushes to the base branch, dynamic
-  push destinations, `gh pr merge`, `kitterm start|stop|restart`, and Gemini
-  writes to `.github/workflows/`, `docs/goals/*/goal.md`, or
-  `docs/goals/*/corpus/`. `--check` prints `kitterm round guard: ready`.
-  `RoundGuardTests` proves each refusal.
+  (not with `--check`) from Antigravity CLI (`PreToolUse` camelCase `toolCall`
+  on `run_command`, `write_file`, and `edit_file`, returning stdout
+  `{"decision":"deny","reason":...}` via `kitterm hooks relay` when
+  `KITTERM_ROUND_GUARD=1`), Claude Code (`PreToolUse` on `Bash`), or Gemini CLI
+  (`BeforeTool` on `run_shell_command`, `ShellTool`, `write_file`, and
+  `replace`). It splits shell commands at `&&`, `||`, `;`, `|`, a newline and a
+  parenthesis, follows `cd` and `git -C`, `--git-dir` and `--work-tree`, and
+  reads past compound keywords, wrappers, substitutions, `sh -c`/`bash -c`/`zsh
+  -c`/`eval`, and shell here-documents. It refuses force pushes, pushes to the
+  base branch, dynamic push destinations, `gh pr merge`, `kitterm
+  start|stop|restart`, and writes to `.github/workflows/`,
+  `docs/goals/*/goal.md`, or `docs/goals/*/corpus/`. `--check` prints
+  `kitterm round guard: ready`. `RoundGuardTests` proves each refusal.
 - `design/` at the root holds every approved design: `foundation.md` (the
   tokens, marks, fonts and rules every page follows), `palette.md`,
   one `.pen` file per surface (`dashboard.pen`, `sessions.pen`) and

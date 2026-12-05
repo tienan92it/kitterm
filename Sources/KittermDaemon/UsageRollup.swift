@@ -84,6 +84,17 @@ public final class UsageRollup: @unchecked Sendable {
         return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".gemini", isDirectory: true)
     }
 
+    /// Where Antigravity CLI keeps its state (`brain/<conversationId>/.system_generated/logs/transcript.jsonl`):
+    /// `$AGY_DATA_DIR`, else `~/.gemini/antigravity-cli`.
+    public static var defaultAgyHome: URL {
+        if let dir = ProcessInfo.processInfo.environment["AGY_DATA_DIR"], !dir.isEmpty {
+            return URL(fileURLWithPath: dir, isDirectory: true)
+        }
+        return FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent(".gemini", isDirectory: true)
+            .appendingPathComponent("antigravity-cli", isDirectory: true)
+    }
+
     /// The project a session's cwd resolved to when it was read.
     public struct ProjectRef: Codable, Equatable, Sendable {
         public var id: String
@@ -213,6 +224,7 @@ public final class UsageRollup: @unchecked Sendable {
     private let file: URL
     private let transcriptsRoot: URL
     private let geminiHome: URL?
+    private let agyHome: URL?
     private let projects: ProjectStore
     private let zone: TimeZone
     private let lock = NIOLock()
@@ -225,12 +237,14 @@ public final class UsageRollup: @unchecked Sendable {
         file: URL,
         transcriptsRoot: URL,
         geminiHome: URL? = nil,
+        agyHome: URL? = nil,
         projects: ProjectStore,
         zone: TimeZone = .current
     ) {
         self.file = file
         self.transcriptsRoot = transcriptsRoot
         self.geminiHome = geminiHome
+        self.agyHome = agyHome
         self.projects = projects
         self.zone = zone
         if let shape = Self.load(file) {
@@ -276,6 +290,11 @@ public final class UsageRollup: @unchecked Sendable {
         var listed = Self.list(transcriptsRoot)
         if let geminiHome {
             listed += Self.listGemini(geminiHome)
+        }
+        if let agyHome {
+            listed += Self.listAgy(agyHome)
+        }
+        if geminiHome != nil || agyHome != nil {
             listed.sort { $0.key < $1.key }
         }
         let before = lock.withLock { (sessions, fileZone) }
@@ -316,7 +335,7 @@ public final class UsageRollup: @unchecked Sendable {
     }
 
     struct Listed {
-        enum Kind { case claude, gemini }
+        enum Kind { case claude, gemini, agy }
         var key: String
         var path: String
         var size: Int64
@@ -361,6 +380,40 @@ public final class UsageRollup: @unchecked Sendable {
                     cwdFallback: cwdFallback
                 ))
             }
+        }
+        return listed.sorted { $0.key < $1.key }
+    }
+
+    /// Every `brain/<conversationId>/.system_generated/logs/transcript.jsonl`
+    /// under `agyHome`. Keys are prefixed with `agy/` so they never collide
+    /// with Claude or Gemini CLI keys.
+    static func listAgy(_ home: URL) -> [Listed] {
+        let manager = FileManager.default
+        let brainRoot = home.appendingPathComponent("brain", isDirectory: true)
+        let keys: Set<URLResourceKey> = [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey]
+        guard let dirs = try? manager.contentsOfDirectory(at: brainRoot, includingPropertiesForKeys: [.isDirectoryKey]) else {
+            return []
+        }
+        var listed: [Listed] = []
+        for dir in dirs where (try? dir.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
+            let transcript = dir
+                .appendingPathComponent(".system_generated", isDirectory: true)
+                .appendingPathComponent("logs", isDirectory: true)
+                .appendingPathComponent("transcript.jsonl")
+            guard let values = try? transcript.resourceValues(forKeys: keys),
+                  values.isDirectory != true
+            else { continue }
+            let id = dir.lastPathComponent
+            listed.append(Listed(
+                key: "agy/" + id + "/transcript.jsonl",
+                path: transcript.path,
+                size: Int64(values.fileSize ?? 0),
+                mtime: Int64(((values.contentModificationDate ?? Date(timeIntervalSince1970: 0)).timeIntervalSince1970 * 1000).rounded()),
+                subagents: [],
+                subagentBytes: 0,
+                kind: .agy,
+                cwdFallback: nil
+            ))
         }
         return listed.sorted { $0.key < $1.key }
     }
@@ -412,6 +465,8 @@ public final class UsageRollup: @unchecked Sendable {
             usage = TranscriptUsage.read(path: entry.path, subagents: entry.subagents, zone: zone)
         case .gemini:
             usage = GeminiTranscript.usage(path: entry.path, cwdFallback: entry.cwdFallback, zone: zone)
+        case .agy:
+            usage = AgyTranscript.usage(path: entry.path, cwdFallback: entry.cwdFallback, zone: zone)
         }
         var billed = false
         var total = 0.0

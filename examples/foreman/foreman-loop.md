@@ -47,7 +47,7 @@ knowledge directory in place of `docs/goals`; `list_projects` reports it.
 `LOOP.md`, "Goal or chore", is the test of what is a goal, and gives a
 chore's one file, `docs/goals/chores/<ISO date>-<slug>.md`. Open a chore
 with `kitterm round open <root> <slug> --task <slug> --chore`, and start
-`gemini` as step 2 of "One round" does. Close it with
+`agy` as step 2 of "One round" does. Close it with
 `kitterm round close <root> <slug> --chore`, which writes the line that
 `kitterm archive cost <id> --line` prints; `docs/control-plane.md` gives
 both commands. Replace the file's marker, then run the close again with
@@ -80,26 +80,26 @@ Do this before every `send_input` into a pane that runs an interactive agent.
    else, call `read_screen`, find the row the cursor is on, and follow the
    rest of these steps from step 2.
 2. Type only when the prompt is at the cursor and the input box is empty: the
-   cursor row reads `>` (Gemini CLI) or `❯` (Claude Code) and the cursor sits
-   right after it. A `{dim}…{/dim}` run or `Type your message` placeholder at
+   cursor row reads `❯` (Antigravity / Claude Code) or `>` (Gemini CLI) and
+   the cursor sits right after it. A `{dim}…{/dim}` run or placeholder at
    the cursor is a placeholder. Treat it as empty. Never treat it as text, and
    never press Enter on it.
 3. When the screen shows something else, do not type the message. Act on what
    the screen shows:
    - Trust dialog — "Is this a project you created or one you trust?" with
      the options `No, exit` and `Yes, I trust this folder` (Claude Code), or
-     "Trust folder (<dir>)" (Gemini CLI, bypassed by `--skip-trust`). When the
-     cwd is the repo the user named, move the mark to the trust option with
-     `send_input keys=["down"]` if needed. Read the screen to confirm the mark
-     sits on that option, then press Enter with `send_input keys=["enter"]`.
+     "trust this workspace" (Antigravity) / "Trust folder (<dir>)" (Gemini).
+     When the cwd is the repo the user named, move the mark to the trust option
+     with `send_input keys=["down"]` if needed. Read the screen to confirm the
+     mark sits on that option, then press Enter with `send_input keys=["enter"]`.
      Any other cwd: stop and tell the user.
    - Permission dialog — "Do you want to proceed?" or a numbered choice with
-     a `Yes` and a `No`, or Gemini CLI's `Allow once` / `Allow for this
-     session`. Never answer it. Tell the user and link the pane.
+     a `Yes` and a `No`, or Antigravity / Gemini tool confirmation (`Always
+     Allow` / `Allow once`). Never answer it. Tell the user and link the pane.
    - In-progress turn — a spinner line with "esc to interrupt", or a `⏺`
-     tool call above an empty prompt that has not returned, or Gemini CLI's
-     `(esc to cancel, …)` timer. Wait. Call `wait_for_events` until the
-     session reports `completed` or `needs-input`, then read the screen again.
+     tool call above an empty prompt that has not returned, or `(esc to cancel,
+     …)`. Wait. Call `wait_for_events` until the session reports `completed` or
+     `needs-input`, then read the screen again.
 4. Send the message with `send_input`. Send one dialog keystroke per call, and
    read the screen between keystrokes.
    A `cooked reader` error typed nothing (`docs/foreman.md`, "The loop"): go
@@ -235,11 +235,10 @@ no goal file sits directly under `docs/goals/`.
    the exit code and the output of every check. A red floor makes the
    regression this round's job and pushes the queue item back; write the red
    check in the record. Then start the agent with the model "The model"
-   below picks for the task, and the crew policy
-   (`docs/control-plane.md`):
+   below picks for the task, and the round guard (`docs/control-plane.md`):
 
    ```
-   send_input session=<id> text="KITTERM_ROUND_GUARD=1 gemini --model <id> --skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml"
+   send_input session=<id> text="KITTERM_ROUND_GUARD=1 agy --model <id> --mode auto"
    ```
 
    Run "Read before you type".
@@ -358,15 +357,15 @@ three inconsistencies that 1,442 green tests missed.
 
 ### The model
 
-Name the model when you start the crew, with `gemini --model <id>`. Pick
+Name the model when you start the crew, with `agy --model <id>`. Pick
 by the task, not by habit:
 
 | Task | Model | Why |
 |---|---|---|
-| Product code with tests; a design to implement; a round that reads a corpus | `gemini-4-neon` (the default) | strong coding and reasoning at standard cost |
-| A document, a wording change, a README, a one-file fix with a clear diff | `gemini-3.5-flash` | the work is reading and writing prose; a smaller model does it at a fraction of the cost |
-| A repair that must hold a whole subsystem in view: a red floor across many files, a migration, a rename across the tree | `gemini-4-carbon` | flagship reasoning across a large diff |
-| A mechanical script: capture screenshots, run a checklist, copy figures into a table | `gemini-3.5-flash-lite` | fast and cheap; no judgment needed |
+| Product code with tests; a design to implement; a round that reads a corpus | `gemini-4-neon-high` (the default) | strong coding and reasoning at standard cost |
+| A document, a wording change, a README, a one-file fix with a clear diff | `gemini-4-hydrogen-medium` | reading and writing prose; a lighter model does it at lower cost |
+| A repair that must hold a whole subsystem in view: a red floor across many files, a migration, a rename across the tree | `gemini-4-neon-xhigh` | deep reasoning across a large diff |
+| A mechanical script: capture screenshots, run a checklist, copy figures into a table | `gemini-4-hydrogen-low` | fast and cheap; no judgment needed |
 
 Claude Code crews remain supported via `claude --model <id> --settings
 ~/.claude/skills/foreman-loop/crew-settings.json` when explicitly requested.
@@ -388,8 +387,9 @@ kitterm foreman watch --session <id> [--session <id> ...] --since <cursor> --epo
 
 One `--session` per live crew in your scope — the round's own session, and
 any other goal's crew still running. Never name a `crew:helper` session
-("Scan", step 4). Run it with
-`Bash(run_in_background)`, so the command holds the wait, not your turn.
+("Scan", step 4). Run it in the background (`run_command` with
+`WaitMsBeforeAsync` or `Bash(run_in_background)`), so the command holds the
+wait, not your turn.
 Start `cursor` at 0 with no `--epoch` the first run; after every run, carry
 the `next` and `epoch` it printed into the next one — your turn ends
 between runs, so keep the cursor in the pane's scratch note or your own
@@ -451,7 +451,7 @@ end your turn again.
 A result whose `epoch` changed: the daemon restarted; do the steps of
 `docs/foreman.md`, "When the daemon restarts". Respawn each open round's crew once with the
 same five labels plus `resumed-from:<the id the pane held before>`, run
-the floor, start `gemini` as step 2 does, and send the round prompt again with the
+the floor, start `agy` as step 2 does, and send the round prompt again with the
 instruction to continue from the branch's last commit. When the
 respawn does not restore the round, record a killed attempt (`LOOP.md`,
 "Budget") and stop that goal.

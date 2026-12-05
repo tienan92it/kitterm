@@ -40,6 +40,9 @@ public enum TranscriptModel {
 
     /// The model id the transcript at `path` last answered with.
     public static func read(path: String, window: Int = tailWindowBytes) -> Outcome {
+        if AgyTranscript.isAgyTranscript(path: path) {
+            return AgyTranscript.lastModel(path: path)
+        }
         if GeminiTranscript.isGeminiTranscript(path: path) {
             return GeminiTranscript.lastModel(path: path)
         }
