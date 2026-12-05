@@ -40,6 +40,9 @@ public enum TranscriptModel {
 
     /// The model id the transcript at `path` last answered with.
     public static func read(path: String, window: Int = tailWindowBytes) -> Outcome {
+        if GeminiTranscript.isGeminiTranscript(path: path) {
+            return GeminiTranscript.lastModel(path: path)
+        }
         switch TranscriptBill.readTail(path: path, window: window) {
         case .tail(let tail, let wholeFile):
             return parseTail(tail, tailIsWholeFile: wholeFile)

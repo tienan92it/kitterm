@@ -33,6 +33,7 @@ enum HelpRequest {
         "--session-linger", "--name", "--knowledge", "--dir", "--scope",
         "--days", "--print", "--session", "--since", "--epoch", "--heartbeat", "--timeout",
         "--task", "--title", "--body", "--round", "--bill-timeout", "--foreman-session", "--decision",
+        "--agent",
     ]
 
     /// `args` is the full argv with the command name first, if any. `nil`

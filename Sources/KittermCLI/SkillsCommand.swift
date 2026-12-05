@@ -2,14 +2,29 @@ import Foundation
 
 /// `kitterm skills install|list` — the reference foreman skills under
 /// `examples/foreman/`, embedded in the binary as `ForemanSkills`, written
-/// where Claude Code reads a skill: `<dir>/<name>/SKILL.md`, with the crew
-/// settings file beside the `foreman-loop` skill.
+/// where Gemini CLI (default) or Claude Code reads a skill:
+/// `<dir>/<name>/SKILL.md`, with the crew policy and settings files beside
+/// the `foreman-loop` skill.
 enum SkillsCommand {
-    static let usage = "usage: kitterm skills install [--dir <path>] | list"
+    static let usage = "usage: kitterm skills install [--agent gemini|claude] [--dir <path>] | list"
 
-    /// Where `install` writes without `--dir`.
+    /// Where `install` writes without `--dir` or `--agent` (Gemini CLI default).
     static var defaultDirectory: String {
-        NSHomeDirectory() + "/.claude/skills"
+        geminiDefaultDirectory
+    }
+
+    static var geminiDefaultDirectory: String {
+        if let dir = ProcessInfo.processInfo.environment["GEMINI_CLI_HOME"], !dir.isEmpty {
+            return dir + "/skills"
+        }
+        return NSHomeDirectory() + "/.gemini/skills"
+    }
+
+    static var claudeDefaultDirectory: String {
+        if let dir = ProcessInfo.processInfo.environment["CLAUDE_CONFIG_DIR"], !dir.isEmpty {
+            return dir + "/skills"
+        }
+        return NSHomeDirectory() + "/.claude/skills"
     }
 
     /// Run one subcommand. `out` takes every line meant for stdout, so a
@@ -28,10 +43,11 @@ enum SkillsCommand {
         }
     }
 
-    /// Parse `[--dir <path>]`. A relative path is taken from the cwd; a
-    /// leading `~` is the home directory.
+    /// Parse `[--agent gemini|claude] [--dir <path>]`. A relative path is
+    /// taken from the cwd; a leading `~` is the home directory.
     private static func directory(_ args: [String]) throws -> String {
         var directory: String?
+        var agent: String?
         var index = 0
         while index < args.count {
             let arg = args[index]
@@ -43,18 +59,34 @@ enum SkillsCommand {
                 continue
             case _ where arg.hasPrefix("--dir="):
                 directory = String(arg.dropFirst("--dir=".count))
+            case "--agent":
+                guard index + 1 < args.count else { throw CLIError.usage("--agent needs a value") }
+                agent = args[index + 1]
+                index += 2
+                continue
+            case _ where arg.hasPrefix("--agent="):
+                agent = String(arg.dropFirst("--agent=".count))
             default:
                 throw CLIError.usage("unknown option \(arg)\n\(usage)")
             }
             index += 1
         }
-        guard let directory else { return defaultDirectory }
-        guard !directory.isEmpty else { throw CLIError.usage("--dir needs a value") }
-        if directory == "~" || directory.hasPrefix("~/") {
-            return NSHomeDirectory() + directory.dropFirst()
+        if let directory {
+            guard !directory.isEmpty else { throw CLIError.usage("--dir needs a value") }
+            if directory == "~" || directory.hasPrefix("~/") {
+                return NSHomeDirectory() + directory.dropFirst()
+            }
+            if directory.hasPrefix("/") { return directory }
+            return FileManager.default.currentDirectoryPath + "/" + directory
         }
-        if directory.hasPrefix("/") { return directory }
-        return FileManager.default.currentDirectoryPath + "/" + directory
+        switch agent {
+        case nil, "gemini":
+            return geminiDefaultDirectory
+        case "claude":
+            return claudeDefaultDirectory
+        case let other?:
+            throw CLIError.usage("unknown agent \(other); expected gemini or claude\n\(usage)")
+        }
     }
 
     /// Write every skill to `<dir>/<name>/SKILL.md`, and each support file

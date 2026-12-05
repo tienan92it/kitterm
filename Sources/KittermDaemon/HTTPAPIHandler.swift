@@ -1009,7 +1009,7 @@ final class HTTPAPIHandler: ChannelInboundHandler, RemovableChannelHandler, @unc
                 )
                 return
             }
-            self.readCost(of: join, on: loop).whenSuccess { (status, body) in
+            self.readCost(of: join, preferEstimate: summary.foregroundProgram != nil, on: loop).whenSuccess { (status, body) in
                 self.writeJSON(
                     status: status, body: body,
                     context: bound.value, version: head.version,
@@ -1023,12 +1023,17 @@ final class HTTPAPIHandler: ChannelInboundHandler, RemovableChannelHandler, @unc
     /// last line is one, else the estimate of the turns after the last bill
     /// (`TranscriptEstimateCache`). Both reads run on `TranscriptBill.queue`,
     /// off the loop; the future completes with the status and the body.
-    private func readCost(of join: AgentJoin, on loop: EventLoop) -> EventLoopFuture<(HTTPResponseStatus, String)> {
+    private func readCost(of join: AgentJoin, preferEstimate: Bool = false, on loop: EventLoop) -> EventLoopFuture<(HTTPResponseStatus, String)> {
         let transcript = join.transcriptPath
         let estimates = transcriptEstimates
         let read = loop.makePromise(of: (HTTPResponseStatus, String).self)
         TranscriptBill.queue.async {
-            let outcome = TranscriptBill.read(path: transcript)
+            let outcome: TranscriptBill.Outcome
+            if preferEstimate && GeminiTranscript.isGeminiTranscript(path: transcript) {
+                outcome = .noBill(.noCostStateLine)
+            } else {
+                outcome = TranscriptBill.read(path: transcript)
+            }
             var estimate: TranscriptEstimate.Outcome?
             if case .noBill = outcome, let estimates {
                 estimate = estimates.estimate(forTranscriptAt: transcript)
@@ -1095,7 +1100,7 @@ final class HTTPAPIHandler: ChannelInboundHandler, RemovableChannelHandler, @unc
                 )
                 return
             }
-            self.readCost(of: join, on: loop).whenSuccess { (status, body) in
+            self.readCost(of: join, preferEstimate: false, on: loop).whenSuccess { (status, body) in
                 self.writeJSON(
                     status: status, body: body,
                     context: bound.value, version: head.version,
@@ -3756,17 +3761,21 @@ final class HTTPAPIHandler: ChannelInboundHandler, RemovableChannelHandler, @unc
             // stream does not wake a foreman once per call.
             if let sessionID, let session {
                 switch name {
-                case "PreToolUse":
+                case "PreToolUse", "BeforeTool", "BeforeAgent":
                     if session.recordAgentStatus(.working, message: nil) {
                         emitAgentStatus(sessionID, session: session, report: .working, message: nil)
                     }
                 case "Notification":
-                    let message = (event?["message"] as? String)
-                        .map { String($0.prefix(KittermConstants.maxSessionNoteLength)) }
+                    let rawMessage = event?["message"] as? String
+                    let fallback = (event?["notification_type"] as? String) == "ToolPermission"
+                        ? "Tool permission needed"
+                        : nil
+                    let text = (rawMessage?.isEmpty == false ? rawMessage : fallback)
+                    let message = text.map { String($0.prefix(KittermConstants.maxSessionNoteLength)) }
                     if session.recordAgentStatus(.needsInput, message: message) {
                         emitAgentStatus(sessionID, session: session, report: .needsInput, message: message)
                     }
-                case "Stop":
+                case "Stop", "AfterAgent":
                     if session.recordAgentStatus(.completed, message: nil) {
                         emitAgentStatus(sessionID, session: session, report: .completed, message: nil)
                     }

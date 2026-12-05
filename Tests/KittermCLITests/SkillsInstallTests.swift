@@ -94,6 +94,8 @@ final class SkillsInstallTests: XCTestCase {
                 "unchanged \(path("triage"))",
                 // Chartered (r2, plan.md row 2): the crew settings file is new.
                 "unchanged \(dir.appendingPathComponent("foreman-loop/crew-settings.json").path)",
+                // Chartered (gemini-cli-agent): the Gemini CLI crew policy file is installed beside it.
+                "unchanged \(dir.appendingPathComponent("foreman-loop/crew-policy.toml").path)",
             ]
         )
         XCTAssertEqual(try Data(contentsOf: edited), Data(ForemanSkills.reviewCrew.utf8))

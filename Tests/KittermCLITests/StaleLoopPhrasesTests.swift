@@ -86,10 +86,9 @@ final class StaleLoopPhrasesTests: XCTestCase {
         }
     }
 
-    /// The model table names the ids Claude Code 2.1.322 serves; a renamed id
-    /// goes in the table above with the one that replaced it.
+    /// The model table names the current Gemini CLI model ids (Gemini Neon default).
     func testTheSkillNamesTheCurrentModelIds() {
-        for id in ["`claude-fable-5-2`", "`claude-sonnet-5-5`", "`claude-opus-5-5[1m]`", "`claude-haiku-5-5`"] {
+        for id in ["`gemini-4-neon`", "`gemini-3.5-flash`", "`gemini-4-carbon`", "`gemini-3.5-flash-lite`"] {
             XCTAssertTrue(ForemanSkills.foremanLoop.contains(id), "the model table names \(id)")
         }
     }

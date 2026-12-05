@@ -59,4 +59,47 @@ public enum AgentHooks {
         )
         return data.map { String(decoding: $0, as: UTF8.self) } ?? "{}"
     }
+
+    /// The Gemini CLI hook configuration (`~/.gemini/settings.json`).
+    ///
+    /// Gemini CLI (0.71+) only supports `"type": "command"` hooks, so each
+    /// lifecycle event runs `kitterm hooks relay`, which reads the hook JSON
+    /// on stdin, looks up the daemon port from `~/.kitterm/port` and
+    /// `$KITTERM_SESSION_ID` from the environment, POSTs to `/api/hooks`, and
+    /// prints `{}` to stdout. Running outside kitterm is a no-op (`{}`).
+    public static func geminiHookEntries() -> [String: [[String: Any]]] {
+        let commandHook: [String: Any] = [
+            "name": "kitterm",
+            "type": "command",
+            "command": "kitterm hooks relay",
+            "timeout": 10_000,
+        ]
+        let matcherGroup: [[String: Any]] = [
+            [
+                "matcher": "*",
+                "hooks": [commandHook],
+            ]
+        ]
+        return [
+            "SessionStart": matcherGroup,
+            "BeforeAgent": matcherGroup,
+            "BeforeTool": matcherGroup,
+            "Notification": matcherGroup,
+            "AfterAgent": matcherGroup,
+        ]
+    }
+
+    public static func geminiSettingsJSON() -> String {
+        let settings: [String: Any] = [
+            "hooksConfig": [
+                "enabled": true,
+            ],
+            "hooks": geminiHookEntries(),
+        ]
+        let data = try? JSONSerialization.data(
+            withJSONObject: settings,
+            options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        )
+        return data.map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+    }
 }

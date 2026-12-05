@@ -1,10 +1,11 @@
 import Foundation
 
 /// The reference skills `kitterm skills install` writes into
-/// `~/.claude/skills/<name>/SKILL.md`. Each constant is byte for byte the
-/// file of the same name under `examples/foreman/`; `ForemanSkillsTests`
-/// pins that, so the installed binary carries the skills with no resource
-/// bundle. Edit the file, then paste it here.
+/// `~/.gemini/skills/<name>/SKILL.md` (or `~/.claude/skills/<name>/SKILL.md`
+/// with `--agent claude`). Each constant is byte for byte the file of the same
+/// name under `examples/foreman/`; `ForemanSkillsTests` and `CrewSettingsTests`
+/// pin that, so the installed binary carries the skills with no resource
+/// bundle. Edit the file, then sync it here.
 enum ForemanSkills {
     /// One entry per skill, in install order. `name` is the directory the
     /// skill installs into and the `name:` field of its frontmatter.
@@ -19,6 +20,7 @@ enum ForemanSkills {
     /// `examples/foreman/`.
     static let supportFiles: [(path: String, contents: String)] = [
         ("foreman-loop/crew-settings.json", crewSettings),
+        ("foreman-loop/crew-policy.toml", crewPolicy),
     ]
 
     /// Every file `kitterm skills install` writes, in order: each skill's
@@ -92,7 +94,7 @@ enum ForemanSkills {
         `LOOP.md`, "Goal or chore", is the test of what is a goal, and gives a
         chore's one file, `docs/goals/chores/<ISO date>-<slug>.md`. Open a chore
         with `kitterm round open <root> <slug> --task <slug> --chore`, and start
-        `claude` as step 2 of "One round" does. Close it with
+        `gemini` as step 2 of "One round" does. Close it with
         `kitterm round close <root> <slug> --chore`, which writes the line that
         `kitterm archive cost <id> --line` prints; `docs/control-plane.md` gives
         both commands. Replace the file's marker, then run the close again with
@@ -100,10 +102,9 @@ enum ForemanSkills {
 
         ## Task list
 
-        Keep a Claude Code task list beside the package, with `TaskCreate`,
-        `TaskUpdate`, and `TaskList` (load them with `ToolSearch` when they sit
-        deferred). `STATE.md` and the chore files stay the record; the task list
-        is a view.
+        Keep a task list beside the package when your agent provides task tools
+        (`TaskCreate`/`TaskUpdate`/`TaskList` or equivalent). `STATE.md` and the
+        chore files stay the record; the task list is a view.
 
         - One task per open round or chore, subject `<project> / <slug> round
           <n>: <queue item> · PR #N` (a chore: `<project> / chore <slug>: <what>
@@ -126,32 +127,35 @@ enum ForemanSkills {
            else, call `read_screen`, find the row the cursor is on, and follow the
            rest of these steps from step 2.
         2. Type only when the prompt is at the cursor and the input box is empty: the
-           cursor row reads `❯` and the cursor sits right after it. A `{dim}…{/dim}`
-           run at the cursor is a placeholder. Treat it as empty. Never treat it as
-           text, and never press Enter on it.
+           cursor row reads `>` (Gemini CLI) or `❯` (Claude Code) and the cursor sits
+           right after it. A `{dim}…{/dim}` run or `Type your message` placeholder at
+           the cursor is a placeholder. Treat it as empty. Never treat it as text, and
+           never press Enter on it.
         3. When the screen shows something else, do not type the message. Act on what
            the screen shows:
            - Trust dialog — "Is this a project you created or one you trust?" with
-             the options `No, exit` and `Yes, I trust this folder`. When the cwd is
-             the repo the user named, move the mark to `Yes, I trust this folder`
-             with `send_input keys=["down"]`. Read the screen to confirm `❯` sits
-             on that option, then press Enter with `send_input keys=["enter"]`.
+             the options `No, exit` and `Yes, I trust this folder` (Claude Code), or
+             "Trust folder (<dir>)" (Gemini CLI, bypassed by `--skip-trust`). When the
+             cwd is the repo the user named, move the mark to the trust option with
+             `send_input keys=["down"]` if needed. Read the screen to confirm the mark
+             sits on that option, then press Enter with `send_input keys=["enter"]`.
              Any other cwd: stop and tell the user.
            - Permission dialog — "Do you want to proceed?" or a numbered choice with
-             a `Yes` and a `No`. Never answer it. Tell the user and link the pane.
+             a `Yes` and a `No`, or Gemini CLI's `Allow once` / `Allow for this
+             session`. Never answer it. Tell the user and link the pane.
            - In-progress turn — a spinner line with "esc to interrupt", or a `⏺`
-             tool call above an empty prompt that has not returned. Wait. Call
-             `wait_for_events` until the session reports `completed` or
-             `needs-input`, then read the screen again.
+             tool call above an empty prompt that has not returned, or Gemini CLI's
+             `(esc to cancel, …)` timer. Wait. Call `wait_for_events` until the
+             session reports `completed` or `needs-input`, then read the screen again.
         4. Send the message with `send_input`. Send one dialog keystroke per call, and
            read the screen between keystrokes.
            A `cooked reader` error typed nothing (`docs/foreman.md`, "The loop"): go
            back to step 1. Set `force:true`
            only for a shell that reads lines under 1 KiB as they come.
         5. Call `read_screen` again. Confirm the text you typed now appears above the
-           input box as `❯ <your text>` and the box is empty again. When the text
-           still sits in the box, press Enter alone (`send_input text=""`) and read
-           once more.
+           input box as `> <your text>` (or `❯ <your text>`) and the box is empty
+           again. When the text still sits in the box, press Enter alone
+           (`send_input text=""`) and read once more.
 
         ## Start
 
@@ -278,11 +282,11 @@ enum ForemanSkills {
            the exit code and the output of every check. A red floor makes the
            regression this round's job and pushes the queue item back; write the red
            check in the record. Then start the agent with the model "The model"
-           below picks for the task, and the crew settings
+           below picks for the task, and the crew policy
            (`docs/control-plane.md`):
 
            ```
-           send_input session=<id> text="claude --model <id> --settings ~/.claude/skills/foreman-loop/crew-settings.json"
+           send_input session=<id> text="KITTERM_ROUND_GUARD=1 gemini --model <id> --skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml"
            ```
 
            Run "Read before you type".
@@ -401,15 +405,18 @@ enum ForemanSkills {
 
         ### The model
 
-        Name the model when you start the crew, with `claude --model <id>`. Pick
+        Name the model when you start the crew, with `gemini --model <id>`. Pick
         by the task, not by habit:
 
         | Task | Model | Why |
         |---|---|---|
-        | Product code with tests; a design to implement; a round that reads a corpus | `claude-fable-5-2` (the default) | the rounds so far: $5–$38 each, floor green |
-        | A document, a wording change, a README, a one-file fix with a clear diff | `claude-sonnet-5-5` | the work is reading and writing prose; a smaller model does it at a fraction of the cost |
-        | A repair that must hold a whole subsystem in view: a red floor across many files, a migration, a rename across the tree | `claude-opus-5-5[1m]` | the context is the job |
-        | A mechanical script: capture screenshots, run a checklist, copy figures into a table | `claude-haiku-5-5` | fast and cheap; no judgment needed |
+        | Product code with tests; a design to implement; a round that reads a corpus | `gemini-4-neon` (the default) | strong coding and reasoning at standard cost |
+        | A document, a wording change, a README, a one-file fix with a clear diff | `gemini-3.5-flash` | the work is reading and writing prose; a smaller model does it at a fraction of the cost |
+        | A repair that must hold a whole subsystem in view: a red floor across many files, a migration, a rename across the tree | `gemini-4-carbon` | flagship reasoning across a large diff |
+        | A mechanical script: capture screenshots, run a checklist, copy figures into a table | `gemini-3.5-flash-lite` | fast and cheap; no judgment needed |
+
+        Claude Code crews remain supported via `claude --model <id> --settings
+        ~/.claude/skills/foreman-loop/crew-settings.json` when explicitly requested.
 
         `kitterm round close` writes the model in the round record's `Sessions:`
         line and in the chore line, so the cost has a model beside it. When a
@@ -491,7 +498,7 @@ enum ForemanSkills {
         A result whose `epoch` changed: the daemon restarted; do the steps of
         `docs/foreman.md`, "When the daemon restarts". Respawn each open round's crew once with the
         same five labels plus `resumed-from:<the id the pane held before>`, run
-        the floor, start `claude` as step 2 does, and send the round prompt again with the
+        the floor, start `gemini` as step 2 does, and send the round prompt again with the
         instruction to continue from the branch's last commit. When the
         respawn does not restore the round, record a killed attempt (`LOOP.md`,
         "Budget") and stop that goal.
@@ -635,32 +642,35 @@ enum ForemanSkills {
            else, call `read_screen`, find the row the cursor is on, and follow the
            rest of these steps from step 2.
         2. Type only when the prompt is at the cursor and the input box is empty: the
-           cursor row reads `❯` and the cursor sits right after it. A `{dim}…{/dim}`
-           run at the cursor is a placeholder. Treat it as empty. Never treat it as
-           text, and never press Enter on it.
+           cursor row reads `>` (Gemini CLI) or `❯` (Claude Code) and the cursor sits
+           right after it. A `{dim}…{/dim}` run or `Type your message` placeholder at
+           the cursor is a placeholder. Treat it as empty. Never treat it as text, and
+           never press Enter on it.
         3. When the screen shows something else, do not type the message. Act on what
            the screen shows:
            - Trust dialog — "Is this a project you created or one you trust?" with
-             the options `No, exit` and `Yes, I trust this folder`. When the cwd is
-             the repo the user named, move the mark to `Yes, I trust this folder`
-             with `send_input keys=["down"]`. Read the screen to confirm `❯` sits
-             on that option, then press Enter with `send_input keys=["enter"]`.
+             the options `No, exit` and `Yes, I trust this folder` (Claude Code), or
+             "Trust folder (<dir>)" (Gemini CLI, bypassed by `--skip-trust`). When the
+             cwd is the repo the user named, move the mark to the trust option with
+             `send_input keys=["down"]` if needed. Read the screen to confirm the mark
+             sits on that option, then press Enter with `send_input keys=["enter"]`.
              Any other cwd: stop and tell the user.
            - Permission dialog — "Do you want to proceed?" or a numbered choice with
-             a `Yes` and a `No`. Never answer it. Tell the user and link the pane.
+             a `Yes` and a `No`, or Gemini CLI's `Allow once` / `Allow for this
+             session`. Never answer it. Tell the user and link the pane.
            - In-progress turn — a spinner line with "esc to interrupt", or a `⏺`
-             tool call above an empty prompt that has not returned. Wait. Call
-             `wait_for_events` until the session reports `completed` or
-             `needs-input`, then read the screen again.
+             tool call above an empty prompt that has not returned, or Gemini CLI's
+             `(esc to cancel, …)` timer. Wait. Call `wait_for_events` until the
+             session reports `completed` or `needs-input`, then read the screen again.
         4. Send the message with `send_input`. Send one dialog keystroke per call, and
            read the screen between keystrokes.
            A `cooked reader` error typed nothing (`docs/foreman.md`, "The loop"): go
            back to step 1. Set `force:true`
            only for a shell that reads lines under 1 KiB as they come.
         5. Call `read_screen` again. Confirm the text you typed now appears above the
-           input box as `❯ <your text>` and the box is empty again. When the text
-           still sits in the box, press Enter alone (`send_input text=""`) and read
-           once more.
+           input box as `> <your text>` (or `❯ <your text>`) and the box is empty
+           again. When the text still sits in the box, press Enter alone
+           (`send_input text=""`) and read once more.
 
         ## Steps
 
@@ -670,7 +680,7 @@ enum ForemanSkills {
 
         2. Spawn one session per dimension. Give each the same diff and a different
            review criterion:
-           `spawn_session name="review-<dimension>" labels={crew:"review", task:"<dimension>"} input="claude --settings ~/.claude/skills/foreman-loop/crew-settings.json\n"`
+           `spawn_session name="review-<dimension>" labels={crew:"review", task:"<dimension>"} input="KITTERM_ROUND_GUARD=1 gemini --model gemini-4-neon --skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml\n"`
            Run "Read before you type", then `send_input` the review prompt: the diff
            to read, the one dimension to judge, the instruction to find issues, then
            try to refute each one and keep only the survivors, and the instruction
@@ -733,37 +743,40 @@ enum ForemanSkills {
            else, call `read_screen`, find the row the cursor is on, and follow the
            rest of these steps from step 2.
         2. Type only when the prompt is at the cursor and the input box is empty: the
-           cursor row reads `❯` and the cursor sits right after it. A `{dim}…{/dim}`
-           run at the cursor is a placeholder. Treat it as empty. Never treat it as
-           text, and never press Enter on it.
+           cursor row reads `>` (Gemini CLI) or `❯` (Claude Code) and the cursor sits
+           right after it. A `{dim}…{/dim}` run or `Type your message` placeholder at
+           the cursor is a placeholder. Treat it as empty. Never treat it as text, and
+           never press Enter on it.
         3. When the screen shows something else, do not type the message. Act on what
            the screen shows:
            - Trust dialog — "Is this a project you created or one you trust?" with
-             the options `No, exit` and `Yes, I trust this folder`. When the cwd is
-             the repo the user named, move the mark to `Yes, I trust this folder`
-             with `send_input keys=["down"]`. Read the screen to confirm `❯` sits
-             on that option, then press Enter with `send_input keys=["enter"]`.
+             the options `No, exit` and `Yes, I trust this folder` (Claude Code), or
+             "Trust folder (<dir>)" (Gemini CLI, bypassed by `--skip-trust`). When the
+             cwd is the repo the user named, move the mark to the trust option with
+             `send_input keys=["down"]` if needed. Read the screen to confirm the mark
+             sits on that option, then press Enter with `send_input keys=["enter"]`.
              Any other cwd: stop and tell the user.
            - Permission dialog — "Do you want to proceed?" or a numbered choice with
-             a `Yes` and a `No`. Never answer it. Tell the user and link the pane.
+             a `Yes` and a `No`, or Gemini CLI's `Allow once` / `Allow for this
+             session`. Never answer it. Tell the user and link the pane.
            - In-progress turn — a spinner line with "esc to interrupt", or a `⏺`
-             tool call above an empty prompt that has not returned. Wait. Call
-             `wait_for_events` until the session reports `completed` or
-             `needs-input`, then read the screen again.
+             tool call above an empty prompt that has not returned, or Gemini CLI's
+             `(esc to cancel, …)` timer. Wait. Call `wait_for_events` until the
+             session reports `completed` or `needs-input`, then read the screen again.
         4. Send the message with `send_input`. Send one dialog keystroke per call, and
            read the screen between keystrokes.
            A `cooked reader` error typed nothing (`docs/foreman.md`, "The loop"): go
            back to step 1. Set `force:true`
            only for a shell that reads lines under 1 KiB as they come.
         5. Call `read_screen` again. Confirm the text you typed now appears above the
-           input box as `❯ <your text>` and the box is empty again. When the text
-           still sits in the box, press Enter alone (`send_input text=""`) and read
-           once more.
+           input box as `> <your text>` (or `❯ <your text>`) and the box is empty
+           again. When the text still sits in the box, press Enter alone
+           (`send_input text=""`) and read once more.
 
         ## Steps
 
         1. Spawn a session for the bug:
-           `spawn_session name="triage-<bug>" cwd="<repo>" labels={crew:"triage", task:"<bug>"} input="claude --settings ~/.claude/skills/foreman-loop/crew-settings.json\n"`
+           `spawn_session name="triage-<bug>" cwd="<repo>" labels={crew:"triage", task:"<bug>"} input="KITTERM_ROUND_GUARD=1 gemini --model gemini-4-neon --skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml\n"`
 
         2. Run "Read before you type", then send the triage prompt with `send_input`:
            the bug report, the repo, and the instruction to reproduce first.
@@ -771,7 +784,7 @@ enum ForemanSkills {
         3. Drive the session to reproduce the bug. Run "Read before you type" before
            each `send_input`. Read the pane with `read_screen`; use `wait_for_command`
            then `read_output` only for a shell command the session runs outside
-           `claude`. Do not accept a theory that has no reproduction.
+           `gemini` (or `claude`). Do not accept a theory that has no reproduction.
 
         4. Once reproduced, drive the session to find the root cause. Rank the
            candidate causes, test the most likely first, and confirm which one the
@@ -798,10 +811,8 @@ enum ForemanSkills {
 
         """#
 
-    /// The settings of a crew session, `examples/foreman/crew-settings.json`:
-    /// the deny rules and the `PreToolUse` hook `kitterm round guard`. The
-    /// skill starts each crew with `claude --settings <this file>`, so the
-    /// rules reach crew sessions only.
+    /// The settings of a Claude Code crew session, `examples/foreman/crew-settings.json`:
+    /// the deny rules and the `PreToolUse` hook `kitterm round guard`.
     static let crewSettings = #"""
         {
           "permissions": {
@@ -833,6 +844,51 @@ enum ForemanSkills {
             ]
           }
         }
+
+        """#
+
+    /// The policy of a Gemini CLI crew session, `examples/foreman/crew-policy.toml`:
+    /// the deny rules mirroring `crew-settings.json` for `gemini --policy`.
+    static let crewPolicy = #"""
+        # Gemini CLI crew policy (`gemini --policy ~/.gemini/skills/foreman-loop/crew-policy.toml`).
+        # Mirrors `crew-settings.json` for Claude Code: refuses `gh pr merge`,
+        # `kitterm start|stop|restart`, and edits to `.github/workflows/`,
+        # `docs/goals/*/goal.md`, and `docs/goals/*/corpus/`.
+        # Dynamic shell checks (force pushes, pushes to the base branch, wrapped
+        # commands) run through `kitterm round guard` via `KITTERM_ROUND_GUARD=1`.
+
+        [[rule]]
+        toolName = "run_shell_command"
+        commandPrefix = [
+          "gh pr merge",
+          "kitterm start",
+          "kitterm stop",
+          "kitterm restart",
+        ]
+        decision = "deny"
+        priority = 900
+        denyMessage = "Crew sessions cannot merge pull requests or manage the human's kitterm daemon. Post a BLOCKER note instead."
+
+        [[rule]]
+        toolName = ["write_file", "replace"]
+        argsPattern = "\\.github/workflows/"
+        decision = "deny"
+        priority = 900
+        denyMessage = ".github/workflows/ is Propose-tier. Describe the needed change in your DONE note instead."
+
+        [[rule]]
+        toolName = ["write_file", "replace"]
+        argsPattern = "docs/goals/[^/\"]+/goal\\.md"
+        decision = "deny"
+        priority = 900
+        denyMessage = "docs/goals/*/goal.md is Frozen inside a round. Post a BLOCKER note instead."
+
+        [[rule]]
+        toolName = ["write_file", "replace"]
+        argsPattern = "docs/goals/[^/\"]+/corpus/"
+        decision = "deny"
+        priority = 900
+        denyMessage = "docs/goals/*/corpus/ is Frozen inside a round. Post a BLOCKER note instead."
 
         """#
 }

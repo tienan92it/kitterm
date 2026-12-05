@@ -224,42 +224,31 @@ This file holds the section `AGENTS.md` carried until 2026-11-10 (goal `lean-con
   exists, and exits 1. It never merges, never marks a pull request ready,
   and runs no floor. `RoundCloseTests` proves each field with a scratch
   repository, a scratch daemon in process and fixture transcripts.
-- `examples/foreman/crew-settings.json` (embedded as
-  `ForemanSkills.crewSettings`) is the settings file of a crew session.
-  `kitterm skills install` writes it to
-  `<dir>/foreman-loop/crew-settings.json`, and the skill starts each crew
-  with `claude --settings <that file>`, so no session of the foreman or the
-  human reads it. Its `permissions.deny` refuses `gh pr merge`,
-  `kitterm start`, `stop` and `restart`, and an edit under
-  `.github/workflows/`, of a `docs/goals/*/goal.md` or under a
-  `docs/goals/*/corpus/`; a project whose knowledge directory is not
-  `docs/goals` has no deny rule on its `goal.md` or `corpus/`. A path in a
-  `--settings` file anchors at the
-  file's folder, so the paths start `//`. An `Edit` rule also covers
-  `Write`, `NotebookEdit` and a `>` redirect, not `sed -i` or a script.
-  `CrewSettingsTests` pins the file and the copy.
-- `kitterm round guard [--check]` (`RoundGuard.swift`) is that file's
-  `PreToolUse` hook on `Bash`, for what a prefix rule cannot match. It
-  reads the hook JSON on stdin (not with `--check`), splits the command at
-  `&&`, `||`, `;`, `|`, a newline and a parenthesis, follows `cd` and
-  `git -C`, `--git-dir` and `--work-tree`, and reads past the keywords of a
-  compound command (`if`, `then`, `do`, `{`, `!`, ...), a wrapper
-  (`timeout`, `sudo`, `nohup`, `env`, `time`, `command`, `exec`, `nice`,
-  `xargs`) with its options, a `$( )` or backtick substitution, the string
-  of `sh -c`, `bash -c`, `zsh -c` and `eval`, and the body of a
-  here-document that a shell reads; the body of any other here-document is
-  text. It does not read the input that a pipe feeds to a shell
-  (`echo ... | sh`), and it expands no variable. It exits 2 with the reason on stderr for a `git push` with `-f`, `--force`, `--force-with-lease`,
-  `--force-if-includes`, `--mirror` or a `+` refspec; a push to the base
-  branch (`KnowledgeBase.baseBranch`), as `main`, `x:main`,
-  `x:refs/heads/main`, `--all`, or a bare push from the base; a push whose
-  destination a substitution, a variable or `xargs` builds, which it cannot
-  know; and
-  `kitterm start|stop|restart` by any path or `swift run`. It refuses input
-  it cannot read. The file runs it as `kitterm round guard || exit 2`:
-  Claude Code lets a call run when a hook exits with a code other than 0
-  or 2, so a missing `kitterm` or a build with no guard would otherwise
-  open the gate. `--check` prints `kitterm round guard: ready`.
+- `examples/foreman/crew-policy.toml` (embedded as `ForemanSkills.crewPolicy`,
+  for Gemini CLI `--policy`) and `examples/foreman/crew-settings.json`
+  (embedded as `ForemanSkills.crewSettings`, for Claude Code `--settings`) are
+  the guardrail files of a crew session. `kitterm skills install` writes both
+  under `<dir>/foreman-loop/` (default `~/.gemini/skills`; `--agent claude`
+  writes to `~/.claude/skills`). The skill starts each Gemini CLI crew with
+  `KITTERM_ROUND_GUARD=1 gemini --model <id> --skip-trust --policy <crew-policy.toml>`,
+  so no session of the foreman or the human reads the crew policy or enables
+  the dynamic guard. Both files refuse `gh pr merge`, `kitterm start`, `stop`
+  and `restart`, and edits under `.github/workflows/`, `docs/goals/*/goal.md`,
+  or `docs/goals/*/corpus/`. `CrewSettingsTests` pins both files and their
+  embedded copies.
+- `kitterm round guard [--check]` (`RoundGuard.swift`) is the dynamic tool
+  guard for what a static prefix rule cannot match. It reads hook JSON on stdin
+  (not with `--check`) from either Claude Code (`PreToolUse` on `Bash`) or
+  Gemini CLI (`BeforeTool` on `run_shell_command`, `ShellTool`, `write_file`,
+  and `replace`, invoked automatically by `kitterm hooks relay` when
+  `KITTERM_ROUND_GUARD=1`). It splits shell commands at `&&`, `||`, `;`, `|`, a
+  newline and a parenthesis, follows `cd` and `git -C`, `--git-dir` and
+  `--work-tree`, and reads past compound keywords, wrappers, substitutions,
+  `sh -c`/`bash -c`/`zsh -c`/`eval`, and shell here-documents. It exits 2 with
+  the reason on stderr for force pushes, pushes to the base branch, dynamic
+  push destinations, `gh pr merge`, `kitterm start|stop|restart`, and Gemini
+  writes to `.github/workflows/`, `docs/goals/*/goal.md`, or
+  `docs/goals/*/corpus/`. `--check` prints `kitterm round guard: ready`.
   `RoundGuardTests` proves each refusal.
 - `design/` at the root holds every approved design: `foundation.md` (the
   tokens, marks, fonts and rules every page follows), `palette.md`,
