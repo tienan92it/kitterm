@@ -47,7 +47,7 @@ knowledge directory in place of `docs/goals`; `list_projects` reports it.
 `LOOP.md`, "Goal or chore", is the test of what is a goal, and gives a
 chore's one file, `docs/goals/chores/<ISO date>-<slug>.md`. Open a chore
 with `kitterm round open <root> <slug> --task <slug> --chore`, and start
-`claude` as step 2 of "One round" does. Close it with
+`gemini` as step 2 of "One round" does. Close it with
 `kitterm round close <root> <slug> --chore`, which writes the line that
 `kitterm archive cost <id> --line` prints; `docs/control-plane.md` gives
 both commands. Replace the file's marker, then run the close again with
@@ -55,10 +55,9 @@ both commands. Replace the file's marker, then run the close again with
 
 ## Task list
 
-Keep a Claude Code task list beside the package, with `TaskCreate`,
-`TaskUpdate`, and `TaskList` (load them with `ToolSearch` when they sit
-deferred). `STATE.md` and the chore files stay the record; the task list
-is a view.
+Keep a task list beside the package when your agent provides task tools
+(`TaskCreate`/`TaskUpdate`/`TaskList` or equivalent). `STATE.md` and the
+chore files stay the record; the task list is a view.
 
 - One task per open round or chore, subject `<project> / <slug> round
   <n>: <queue item> · PR #N` (a chore: `<project> / chore <slug>: <what>
@@ -81,32 +80,35 @@ Do this before every `send_input` into a pane that runs an interactive agent.
    else, call `read_screen`, find the row the cursor is on, and follow the
    rest of these steps from step 2.
 2. Type only when the prompt is at the cursor and the input box is empty: the
-   cursor row reads `❯` and the cursor sits right after it. A `{dim}…{/dim}`
-   run at the cursor is a placeholder. Treat it as empty. Never treat it as
-   text, and never press Enter on it.
+   cursor row reads `>` (Gemini CLI) or `❯` (Claude Code) and the cursor sits
+   right after it. A `{dim}…{/dim}` run or `Type your message` placeholder at
+   the cursor is a placeholder. Treat it as empty. Never treat it as text, and
+   never press Enter on it.
 3. When the screen shows something else, do not type the message. Act on what
    the screen shows:
    - Trust dialog — "Is this a project you created or one you trust?" with
-     the options `No, exit` and `Yes, I trust this folder`. When the cwd is
-     the repo the user named, move the mark to `Yes, I trust this folder`
-     with `send_input keys=["down"]`. Read the screen to confirm `❯` sits
-     on that option, then press Enter with `send_input keys=["enter"]`.
+     the options `No, exit` and `Yes, I trust this folder` (Claude Code), or
+     "Trust folder (<dir>)" (Gemini CLI, bypassed by `--skip-trust`). When the
+     cwd is the repo the user named, move the mark to the trust option with
+     `send_input keys=["down"]` if needed. Read the screen to confirm the mark
+     sits on that option, then press Enter with `send_input keys=["enter"]`.
      Any other cwd: stop and tell the user.
    - Permission dialog — "Do you want to proceed?" or a numbered choice with
-     a `Yes` and a `No`. Never answer it. Tell the user and link the pane.
+     a `Yes` and a `No`, or Gemini CLI's `Allow once` / `Allow for this
+     session`. Never answer it. Tell the user and link the pane.
    - In-progress turn — a spinner line with "esc to interrupt", or a `⏺`
-     tool call above an empty prompt that has not returned. Wait. Call
-     `wait_for_events` until the session reports `completed` or
-     `needs-input`, then read the screen again.
+     tool call above an empty prompt that has not returned, or Gemini CLI's
+     `(esc to cancel, …)` timer. Wait. Call `wait_for_events` until the
+     session reports `completed` or `needs-input`, then read the screen again.
 4. Send the message with `send_input`. Send one dialog keystroke per call, and
    read the screen between keystrokes.
    A `cooked reader` error typed nothing (`docs/foreman.md`, "The loop"): go
    back to step 1. Set `force:true`
    only for a shell that reads lines under 1 KiB as they come.
 5. Call `read_screen` again. Confirm the text you typed now appears above the
-   input box as `❯ <your text>` and the box is empty again. When the text
-   still sits in the box, press Enter alone (`send_input text=""`) and read
-   once more.
+   input box as `> <your text>` (or `❯ <your text>`) and the box is empty
+   again. When the text still sits in the box, press Enter alone
+   (`send_input text=""`) and read once more.
 
 ## Start
 
@@ -233,11 +235,11 @@ no goal file sits directly under `docs/goals/`.
    the exit code and the output of every check. A red floor makes the
    regression this round's job and pushes the queue item back; write the red
    check in the record. Then start the agent with the model "The model"
-   below picks for the task, and the crew settings
+   below picks for the task, and the crew policy
    (`docs/control-plane.md`):
 
    ```
-   send_input session=<id> text="claude --model <id> --settings ~/.claude/skills/foreman-loop/crew-settings.json"
+   send_input session=<id> text="KITTERM_ROUND_GUARD=1 gemini --model <id> --skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml"
    ```
 
    Run "Read before you type".
@@ -356,15 +358,18 @@ three inconsistencies that 1,442 green tests missed.
 
 ### The model
 
-Name the model when you start the crew, with `claude --model <id>`. Pick
+Name the model when you start the crew, with `gemini --model <id>`. Pick
 by the task, not by habit:
 
 | Task | Model | Why |
 |---|---|---|
-| Product code with tests; a design to implement; a round that reads a corpus | `claude-fable-5-2` (the default) | the rounds so far: $5–$38 each, floor green |
-| A document, a wording change, a README, a one-file fix with a clear diff | `claude-sonnet-5-5` | the work is reading and writing prose; a smaller model does it at a fraction of the cost |
-| A repair that must hold a whole subsystem in view: a red floor across many files, a migration, a rename across the tree | `claude-opus-5-5[1m]` | the context is the job |
-| A mechanical script: capture screenshots, run a checklist, copy figures into a table | `claude-haiku-5-5` | fast and cheap; no judgment needed |
+| Product code with tests; a design to implement; a round that reads a corpus | `gemini-4-neon` (the default) | strong coding and reasoning at standard cost |
+| A document, a wording change, a README, a one-file fix with a clear diff | `gemini-3.5-flash` | the work is reading and writing prose; a smaller model does it at a fraction of the cost |
+| A repair that must hold a whole subsystem in view: a red floor across many files, a migration, a rename across the tree | `gemini-4-carbon` | flagship reasoning across a large diff |
+| A mechanical script: capture screenshots, run a checklist, copy figures into a table | `gemini-3.5-flash-lite` | fast and cheap; no judgment needed |
+
+Claude Code crews remain supported via `claude --model <id> --settings
+~/.claude/skills/foreman-loop/crew-settings.json` when explicitly requested.
 
 `kitterm round close` writes the model in the round record's `Sessions:`
 line and in the chore line, so the cost has a model beside it. When a
@@ -446,7 +451,7 @@ end your turn again.
 A result whose `epoch` changed: the daemon restarted; do the steps of
 `docs/foreman.md`, "When the daemon restarts". Respawn each open round's crew once with the
 same five labels plus `resumed-from:<the id the pane held before>`, run
-the floor, start `claude` as step 2 does, and send the round prompt again with the
+the floor, start `gemini` as step 2 does, and send the round prompt again with the
 instruction to continue from the branch's last commit. When the
 respawn does not restore the round, record a killed attempt (`LOOP.md`,
 "Budget") and stop that goal.

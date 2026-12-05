@@ -70,10 +70,7 @@ enum KittermMain {
                     throw CLIError.usage("kitterm integrate [zsh|bash] — no snippet for \(shell)")
                 }
             case "hooks":
-                // Config only, nothing else on stdout — made for piping, the
-                // same way `integrate` is:
-                //   kitterm hooks >> ~/.claude/settings.json   (merge by hand)
-                print(AgentHooks.settingsJSON(port: readPort() ?? KittermConstants.defaultPort))
+                try HooksCommand.run(args.dropFirst())
             case "token":
                 try tokenCommand(args.dropFirst())
             case "project":
@@ -219,7 +216,8 @@ enum KittermMain {
                                       # over in place (panes keep running),
                                       # --restart restarts the daemon (drops panes)
               kitterm integrate [zsh|bash]
-              kitterm hooks           # Claude Code hook config for approvals  # print the OSC 133/633 snippet
+              kitterm hooks [--agent claude|gemini] | install [--agent gemini] [--dir DIR] | relay [--port N]
+                                      # agent hook config, Gemini CLI installer, or command-hook relay
               kitterm mcp             # stdio MCP server: the foreman toolset
               kitterm token create <name> [--watch] | list | revoke <name>
               kitterm project add <path> [--name NAME] [--knowledge DIR] | list | remove <id>
@@ -270,8 +268,8 @@ enum KittermMain {
                                       # the PreToolUse hook of a crew session:
                                       # refuses a push to the base branch, a
                                       # force push, kitterm start|stop|restart
-              kitterm skills install [--dir DIR] | list
-                                      # write the foreman skills into ~/.claude/skills
+              kitterm skills install [--agent gemini|claude] [--dir DIR] | list
+                                      # write the foreman skills into ~/.gemini/skills (default) or ~/.claude/skills
               kitterm statusline install [--dir DIR] | print
                                       # wrap the Claude Code statusline so it posts
                                       # the quota to the daemon; --dir is the
@@ -314,18 +312,20 @@ enum KittermMain {
             OSC 133 marks. Local: kitterm integrate >> ~/.zshrc
             Remote VM/container: kitterm integrate bash | ssh vm 'cat >> ~/.bashrc'
 
-            hooks prints the Claude Code hook config that lets you answer an
-            agent's permission prompts from anywhere — the tool call waits in
-            /sessions until you allow or deny it, on a phone or a laptop.
-            Merge it into ~/.claude/settings.json (or .claude/settings.json in
-            a project). Nothing answers for you: if no one does, the hold
-            expires and the agent asks in its own pane as usual.
+            hooks prints agent hook config so session status and permission
+            prompts reach /sessions. For Gemini CLI, run `kitterm hooks install
+            --agent gemini` to merge `kitterm hooks relay` into
+            ~/.gemini/settings.json (or `kitterm hooks --agent gemini` to print
+            it). For Claude Code, merge `kitterm hooks` into
+            ~/.claude/settings.json.
 
             mcp is a stdio MCP server that hands a coding agent the "foreman"
             toolset — spawn and name crew sessions, watch their typed states,
             send input, wait on the event feed, post notes. It needs
             --agent-control on the daemon for the tools that drive shells.
-            Register it once: claude mcp add kitterm -- kitterm mcp
+            Register it once:
+              Gemini CLI:  gemini mcp add kitterm kitterm mcp
+              Claude Code: claude mcp add kitterm -- kitterm mcp
 
             project registers a directory in ~/.kitterm/projects.json, so
             /sessions groups its shells under one card (a registered root,
