@@ -35,7 +35,8 @@ You do three things once.
 2. Give the foreman the MCP toolset:
 
    ```
-   gemini mcp add kitterm kitterm mcp      # Gemini CLI (default)
+   agy mcp add kitterm kitterm mcp         # Antigravity CLI (default)
+   gemini mcp add kitterm kitterm mcp      # Gemini CLI
    claude mcp add kitterm -- kitterm mcp   # Claude Code
    ```
 
@@ -45,15 +46,17 @@ You do three things once.
    prompts reach the fleet view:
 
    ```
+   kitterm hooks install                   # Antigravity CLI (~/.gemini/config/hooks.json)
+   kitterm statusline install --agent agy  # Antigravity quota + tool confirmation alerts
    kitterm hooks install --agent gemini    # Gemini CLI (~/.gemini/settings.json)
    kitterm hooks >> ~/.claude/settings.json # Claude Code (merge by hand)
    ```
 
-   For Gemini CLI, `hooks install` wires `kitterm hooks relay` into
-   `SessionStart`, `BeforeAgent`, `BeforeTool`, `Notification`, and `AfterAgent`
-   (running `kitterm round guard` on `BeforeTool` when `KITTERM_ROUND_GUARD=1`;
-   no-op outside kitterm). For Claude Code, `PermissionRequest` holds a dialog
-   until answered in `/sessions` (never fires in `claude -p` or `auto` mode).
+   For Antigravity CLI, `hooks install` wires `kitterm hooks relay` into
+   `SessionStart`, `PreInvocation`, `PreToolUse`, and `Stop` (enforcing
+   `kitterm round guard` when `KITTERM_ROUND_GUARD=1`; no-op outside kitterm).
+   For Claude Code, `PermissionRequest` holds a dialog until answered in
+   `/sessions`.
 
 ## The tools
 
@@ -97,19 +100,19 @@ vocabulary:
 - `exited` — the shell is gone; the records still read.
 - `unknown` — a new shell, or one with no shell-integration marks.
 
-A crew agent needs `kitterm hooks install --agent gemini` (Gemini CLI) or
-`kitterm hooks` (Claude Code) for `needs-input`, `needs-approval`, and
-`completed`; `working` comes from `BeforeAgent`/`BeforeTool` (Gemini CLI) or
-`PreToolUse` (Claude Code). A session with no hooks still reports `working`,
-`idle`, `failed`, and `exited` from its shell-integration marks.
+A crew agent needs `kitterm hooks install` (Antigravity CLI),
+`kitterm hooks install --agent gemini` (Gemini CLI), or `kitterm hooks`
+(Claude Code) for `needs-input`, `needs-approval`, and `completed`; `working`
+comes from `PreInvocation`/`PreToolUse` (`BeforeAgent`/`BeforeTool` on Gemini).
+A session with no hooks still reports `working`, `idle`, `failed`, and `exited`
+from its shell-integration marks.
 
 ## What holds the terminal
 
 Each row carries `foregroundProgram`: the name of the foreground program
-(`gemini`, `claude`, `vim`) from `argv[0]` (with Node-wrapped `gemini`/`gemini.js`
-unwrapped to `gemini`, ADR 0004). Absent at a shell prompt. Read from the kernel
-on demand to tell a live agent from one that exited (`completed` only means a
-turn ended).
+(`agy`, `gemini`, `claude`, `vim`) from `argv[0]` (with Node-wrapped `gemini`
+unwrapped, ADR 0004). Absent at a shell prompt. Read from the kernel on demand
+to tell a live agent from one that exited (`completed` only means a turn ended).
 
 ## The loop
 

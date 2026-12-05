@@ -44,9 +44,23 @@ enum RoundGuard {
             err(usage)
             return 2
         }
-        guard let object = try? JSONSerialization.jsonObject(with: input()) as? [String: Any],
-              let tool = object["tool_name"] as? String
-        else {
+        guard let object = try? JSONSerialization.jsonObject(with: input()) as? [String: Any] else {
+            err("kitterm round guard: cannot read the hook input (no tool_name); the call is refused")
+            return 2
+        }
+        // Antigravity CLI PreToolUse payload uses camelCase (`hookEventName`,
+        // `toolCall: { name, args }`) and expects stdout JSON with `decision`.
+        if (object["hookEventName"] as? String) == "PreToolUse" || object["toolCall"] is [String: Any] {
+            if let reason = agyRefusal(object: object, git: git) {
+                let message = "kitterm round guard refused: \(reason). A crew session never does this; "
+                    + "post a BLOCKER note if the round needs it."
+                out(agyDenyJSON(reason: message))
+                return 0
+            }
+            out(#"{"decision":"allow"}"#)
+            return 0
+        }
+        guard let tool = object["tool_name"] as? String else {
             err("kitterm round guard: cannot read the hook input (no tool_name); the call is refused")
             return 2
         }
@@ -80,6 +94,43 @@ enum RoundGuard {
         }
         if isGeminiHook { out("{}") }
         return 0
+    }
+
+    /// Evaluate an Antigravity CLI `PreToolUse` payload (`toolCall.name` +
+    /// `toolCall.args` + `cwd`/`workspacePaths`). Returns the refusal reason,
+    /// or nil when the tool call is allowed.
+    static func agyRefusal(object: [String: Any], git: Git = defaultGit) -> String? {
+        guard let toolCall = object["toolCall"] as? [String: Any],
+              let tool = toolCall["name"] as? String
+        else {
+            return "the hook input has no toolCall.name"
+        }
+        let args = toolCall["args"] as? [String: Any]
+        let cwd = (object["cwd"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            ?? (object["workspacePaths"] as? [String])?.first
+        switch tool {
+        case "run_command":
+            guard let command = args?["CommandLine"] as? String, let cwd else {
+                return "the run_command hook input has no CommandLine or cwd"
+            }
+            return refusal(command: command, cwd: cwd, git: git)
+        case "write_file", "edit_file":
+            if let path = args?["Path"] as? String, let cwd {
+                return protectedPathRefusal(path: path, cwd: cwd)
+            }
+            return nil
+        default:
+            return nil
+        }
+    }
+
+    static func agyDenyJSON(reason: String) -> String {
+        let payload: [String: Any] = ["decision": "deny", "reason": reason]
+        if let data = try? JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys]),
+           let text = String(data: data, encoding: .utf8) {
+            return text
+        }
+        return #"{"decision":"deny","reason":"kitterm round guard refused"}"#
     }
 
     /// Protected repository paths that a crew must never edit:

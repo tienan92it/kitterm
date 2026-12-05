@@ -160,13 +160,14 @@ agent state and answer at once, while `PermissionRequest` is held until a human
 allows or denies it from any device.
 
 The same route joins a pane to its agent session. Every hook payload carries
-`session_id` and `transcript_path`; the pane keeps both as `agentSessionId` and
-`agentTranscript` from whichever hook arrives first. Both Claude Code JSONL
-transcripts (`~/.claude/projects/`) and Gemini CLI JSONL/JSON transcripts
-(`~/.gemini/tmp/<project>/chats/session-*.jsonl`, mapped via
-`~/.gemini/projects.json` by `GeminiTranscript`) are read for the bill, live
-estimate, model name, last message, and daily `UsageRollup`. A pane that
-already holds a join refuses a hook whose `cwd` resolves outside that join's
+`session_id`/`transcript_path` (or camelCase `conversationId`/`transcriptPath`
+from Antigravity CLI); the pane keeps both as `agentSessionId` and
+`agentTranscript` from whichever hook arrives first. Antigravity CLI trajectory
+transcripts (`~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/transcript.jsonl`,
+read by `AgyTranscript`), Claude Code JSONL transcripts (`~/.claude/projects/`),
+and Gemini CLI JSONL/JSON transcripts (`~/.gemini/tmp/<project>/chats/session-*.jsonl`,
+read by `GeminiTranscript`) are all read for the bill, live estimate, model
+name, last message, and daily `UsageRollup`. A pane that already holds a join refuses a hook whose `cwd` resolves outside that join's
 project (`PtySession.admitAgentJoin`): the pane keeps its old join and status,
 a `PermissionRequest` from the stranger is never held, and the event feed
 records one `agent.join-mismatch` per refused `session_id` per pane. This

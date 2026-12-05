@@ -19,26 +19,26 @@ Do this before every `send_input` into a pane that runs an interactive agent.
    else, call `read_screen`, find the row the cursor is on, and follow the
    rest of these steps from step 2.
 2. Type only when the prompt is at the cursor and the input box is empty: the
-   cursor row reads `>` (Gemini CLI) or `❯` (Claude Code) and the cursor sits
-   right after it. A `{dim}…{/dim}` run or `Type your message` placeholder at
+   cursor row reads `❯` (Antigravity / Claude Code) or `>` (Gemini CLI) and
+   the cursor sits right after it. A `{dim}…{/dim}` run or placeholder at
    the cursor is a placeholder. Treat it as empty. Never treat it as text, and
    never press Enter on it.
 3. When the screen shows something else, do not type the message. Act on what
    the screen shows:
    - Trust dialog — "Is this a project you created or one you trust?" with
      the options `No, exit` and `Yes, I trust this folder` (Claude Code), or
-     "Trust folder (<dir>)" (Gemini CLI, bypassed by `--skip-trust`). When the
-     cwd is the repo the user named, move the mark to the trust option with
-     `send_input keys=["down"]` if needed. Read the screen to confirm the mark
-     sits on that option, then press Enter with `send_input keys=["enter"]`.
+     "trust this workspace" (Antigravity) / "Trust folder (<dir>)" (Gemini).
+     When the cwd is the repo the user named, move the mark to the trust option
+     with `send_input keys=["down"]` if needed. Read the screen to confirm the
+     mark sits on that option, then press Enter with `send_input keys=["enter"]`.
      Any other cwd: stop and tell the user.
    - Permission dialog — "Do you want to proceed?" or a numbered choice with
-     a `Yes` and a `No`, or Gemini CLI's `Allow once` / `Allow for this
-     session`. Never answer it. Tell the user and link the pane.
+     a `Yes` and a `No`, or Antigravity / Gemini tool confirmation (`Always
+     Allow` / `Allow once`). Never answer it. Tell the user and link the pane.
    - In-progress turn — a spinner line with "esc to interrupt", or a `⏺`
-     tool call above an empty prompt that has not returned, or Gemini CLI's
-     `(esc to cancel, …)` timer. Wait. Call `wait_for_events` until the
-     session reports `completed` or `needs-input`, then read the screen again.
+     tool call above an empty prompt that has not returned, or `(esc to cancel,
+     …)`. Wait. Call `wait_for_events` until the session reports `completed` or
+     `needs-input`, then read the screen again.
 4. Send the message with `send_input`. Send one dialog keystroke per call, and
    read the screen between keystrokes.
    A `cooked reader` error typed nothing (`docs/foreman.md`, "The loop"): go
@@ -57,7 +57,7 @@ Do this before every `send_input` into a pane that runs an interactive agent.
 
 2. Spawn one session per dimension. Give each the same diff and a different
    review criterion:
-   `spawn_session name="review-<dimension>" labels={crew:"review", task:"<dimension>"} input="KITTERM_ROUND_GUARD=1 gemini --model gemini-4-neon --skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml\n"`
+   `spawn_session name="review-<dimension>" labels={crew:"review", task:"<dimension>"} input="KITTERM_ROUND_GUARD=1 agy --model gemini-4-neon-high --mode auto\n"`
    Run "Read before you type", then `send_input` the review prompt: the diff
    to read, the one dimension to judge, the instruction to find issues, then
    try to refute each one and keep only the survivors, and the instruction

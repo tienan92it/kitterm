@@ -216,8 +216,8 @@ enum KittermMain {
                                       # over in place (panes keep running),
                                       # --restart restarts the daemon (drops panes)
               kitterm integrate [zsh|bash]
-              kitterm hooks [--agent claude|gemini] | install [--agent gemini] [--dir DIR] | relay [--port N]
-                                      # agent hook config, Gemini CLI installer, or command-hook relay
+              kitterm hooks [--agent claude|gemini|agy] | install [--agent agy|gemini] [--dir DIR] | relay [--port N]
+                                      # agent hook config, Antigravity/Gemini installer, or command-hook relay
               kitterm mcp             # stdio MCP server: the foreman toolset
               kitterm token create <name> [--watch] | list | revoke <name>
               kitterm project add <path> [--name NAME] [--knowledge DIR] | list | remove <id>
@@ -268,12 +268,11 @@ enum KittermMain {
                                       # the PreToolUse hook of a crew session:
                                       # refuses a push to the base branch, a
                                       # force push, kitterm start|stop|restart
-              kitterm skills install [--agent gemini|claude] [--dir DIR] | list
-                                      # write the foreman skills into ~/.gemini/skills (default) or ~/.claude/skills
-              kitterm statusline install [--dir DIR] | print
-                                      # wrap the Claude Code statusline so it posts
-                                      # the quota to the daemon; --dir is the
-                                      # Claude config dir, default ~/.claude
+              kitterm skills install [--agent agy|gemini|claude] [--dir DIR] | list
+                                      # write the foreman skills into ~/.gemini/config/skills (default), ~/.gemini/skills, or ~/.claude/skills
+              kitterm statusline install [--agent claude|agy] [--dir DIR] | print [--agent claude|agy]
+                                      # wrap Claude Code or Antigravity CLI statusline so it posts
+                                      # the quota (and agy tool confirmations) to the daemon
               kitterm identity [status|setup|sign]
               kitterm version
 

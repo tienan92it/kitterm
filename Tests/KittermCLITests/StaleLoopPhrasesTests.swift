@@ -86,9 +86,9 @@ final class StaleLoopPhrasesTests: XCTestCase {
         }
     }
 
-    /// The model table names the current Gemini CLI model ids (Gemini Neon default).
+    /// The model table names the current Antigravity CLI model ids (Gemini 4 Neon High default).
     func testTheSkillNamesTheCurrentModelIds() {
-        for id in ["`gemini-4-neon`", "`gemini-3.5-flash`", "`gemini-4-carbon`", "`gemini-3.5-flash-lite`"] {
+        for id in ["`gemini-4-neon-high`", "`gemini-4-hydrogen-medium`", "`gemini-4-neon-xhigh`", "`gemini-4-hydrogen-low`"] {
             XCTAssertTrue(ForemanSkills.foremanLoop.contains(id), "the model table names \(id)")
         }
     }

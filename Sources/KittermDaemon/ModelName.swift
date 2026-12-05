@@ -49,6 +49,8 @@ public enum ModelName {
 
     /// Format a `gemini-*` model id for display:
     /// - `gemini-4-neon` -> `Gemini 4 Neon`
+    /// - `gemini-4-neon-high` -> `Gemini 4 Neon · High`
+    /// - `gemini-4-neon-xhigh` -> `Gemini 4 Neon · XHigh`
     /// - `gemini-3.1-pro-preview` -> `Gemini 3.1 Pro`
     /// - `gemini-3.1-pro-preview-customtools` -> `Gemini 3.1 Pro`
     /// - `gemini-3.5-flash-lite` -> `Gemini 3.5 Flash Lite`
@@ -57,10 +59,21 @@ public enum ModelName {
         let rest = String(id.dropFirst(geminiPrefix.count))
         var parts = rest.split(separator: "-", omittingEmptySubsequences: false).map(String.init)
         guard !parts.isEmpty, parts.allSatisfy({ !$0.isEmpty }) else { return id }
+        var effortVariant = ""
+        let effortNames: [String: String] = [
+            "low": " · Low",
+            "medium": " · Medium",
+            "high": " · High",
+            "xhigh": " · XHigh",
+            "max": " · Max",
+        ]
         while let last = parts.last, parts.count > 1 {
             if last == "customtools" || last == "preview" || last == "exp" {
                 parts.removeLast()
             } else if last.count == 8, last.allSatisfy(\.isNumber) {
+                parts.removeLast()
+            } else if effortVariant.isEmpty, let label = effortNames[last] {
+                effortVariant = label
                 parts.removeLast()
             } else {
                 break
@@ -76,6 +89,6 @@ public enum ModelName {
             }
             return token
         }
-        return "Gemini " + formatted.joined(separator: " ")
+        return "Gemini " + formatted.joined(separator: " ") + effortVariant
     }
 }

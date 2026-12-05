@@ -102,4 +102,38 @@ public enum AgentHooks {
         )
         return data.map { String(decoding: $0, as: UTF8.self) } ?? "{}"
     }
+
+    /// The Antigravity CLI (`agy`) hook group installed under `"kitterm"` in
+    /// `~/.gemini/config/hooks.json`.
+    ///
+    /// Antigravity hooks run `"type": "command"` handlers with camelCase JSON
+    /// on stdin and require `"decision"` on stdout for `PreToolUse` and `Stop`.
+    /// `kitterm hooks relay` enforces `RoundGuard` when `KITTERM_ROUND_GUARD=1`,
+    /// posts lifecycle state to `/api/hooks` when inside a kitterm pane, and
+    /// prints the required Antigravity decision JSON (`{"decision":"allow"}`
+    /// or `{"decision":"deny","reason":...}`).
+    public static func agyHookGroup() -> [String: Any] {
+        let handler: [String: Any] = [
+            "type": "command",
+            "command": "kitterm hooks relay",
+            "timeout": 10,
+        ]
+        let plain: [[String: Any]] = [["hooks": [handler]]]
+        let wildcard: [[String: Any]] = [["matcher": "*", "hooks": [handler]]]
+        return [
+            "SessionStart": plain,
+            "PreInvocation": plain,
+            "PreToolUse": wildcard,
+            "Stop": plain,
+        ]
+    }
+
+    public static func agyHooksJSON() -> String {
+        let root: [String: Any] = ["kitterm": agyHookGroup()]
+        let data = try? JSONSerialization.data(
+            withJSONObject: root,
+            options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        )
+        return data.map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+    }
 }

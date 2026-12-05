@@ -47,11 +47,16 @@ import Foundation
 /// Claude Code rewrites the same file the same way from `/config`. A file
 /// that is not a JSON object is an error, not a guess.
 enum StatuslineCommand {
-    static let usage = "usage: kitterm statusline install [--dir <claude config dir>] | print"
+    static let usage = "usage: kitterm statusline install [--agent claude|agy] [--dir <config dir>] | print [--agent claude|agy]"
     static let wrapperName = "kitterm-statusline.sh"
     /// The line in the wrapper above the previous statusline's command, which
     /// a reinstall reads to keep it.
     static let innerMarker = "# The statusline that was configured before kitterm's:"
+
+    enum Agent: String {
+        case claude
+        case agy
+    }
 
     /// `$CLAUDE_CONFIG_DIR`, else `~/.claude`: where Claude Code reads
     /// `settings.json`.
@@ -60,52 +65,90 @@ enum StatuslineCommand {
         return NSHomeDirectory() + "/.claude"
     }
 
+    /// `$AGY_DATA_DIR`, else `~/.gemini/antigravity-cli`: where Antigravity CLI
+    /// reads `settings.json`.
+    static var agyDefaultDirectory: String {
+        if let dir = ProcessInfo.processInfo.environment["AGY_DATA_DIR"], !dir.isEmpty { return dir }
+        return NSHomeDirectory() + "/.gemini/antigravity-cli"
+    }
+
     static func run<S: Sequence>(_ args: S, out: (String) -> Void = { print($0) }) throws
     where S.Element == String {
         let array = Array(args)
         switch array.first {
         case "install":
-            try install(directory: try directory(Array(array.dropFirst())), out: out)
+            let (agent, dir) = try parseOptions(Array(array.dropFirst()), allowDir: true)
+            try install(directory: dir, agent: agent, out: out)
         case "print":
-            guard array.count == 1 else { throw CLIError.usage(usage) }
-            out(wrapper(inner: nil))
+            let (agent, _) = try parseOptions(Array(array.dropFirst()), allowDir: false)
+            switch agent {
+            case .claude:
+                out(wrapper(inner: nil))
+            case .agy:
+                out(agyWrapper(inner: nil))
+            }
         default:
             throw CLIError.usage(usage)
         }
     }
 
-    /// Parse `[--dir <path>]`, the way `kitterm skills install` does.
-    private static func directory(_ args: [String]) throws -> String {
+    /// Parse `[--agent claude|agy] [--dir <path>]`.
+    private static func parseOptions(_ args: [String], allowDir: Bool) throws -> (Agent, String) {
+        var agent: Agent = .claude
         var directory: String?
         var index = 0
         while index < args.count {
             let arg = args[index]
             switch arg {
-            case "--dir":
+            case "--agent":
+                guard index + 1 < args.count else { throw CLIError.usage("--agent needs a value") }
+                guard let parsed = Agent(rawValue: args[index + 1]) else {
+                    throw CLIError.usage("unknown agent \(args[index + 1]); expected claude or agy\n\(usage)")
+                }
+                agent = parsed
+                index += 2
+                continue
+            case _ where arg.hasPrefix("--agent="):
+                let raw = String(arg.dropFirst("--agent=".count))
+                guard let parsed = Agent(rawValue: raw) else {
+                    throw CLIError.usage("unknown agent \(raw); expected claude or agy\n\(usage)")
+                }
+                agent = parsed
+            case "--agy":
+                agent = .agy
+            case "--claude":
+                agent = .claude
+            case "--dir" where allowDir:
                 guard index + 1 < args.count else { throw CLIError.usage("--dir needs a value") }
                 directory = args[index + 1]
                 index += 2
                 continue
-            case _ where arg.hasPrefix("--dir="):
+            case _ where allowDir && arg.hasPrefix("--dir="):
                 directory = String(arg.dropFirst("--dir=".count))
             default:
                 throw CLIError.usage("unknown option \(arg)\n\(usage)")
             }
             index += 1
         }
-        guard let directory else { return defaultDirectory }
-        guard !directory.isEmpty else { throw CLIError.usage("--dir needs a value") }
-        if directory == "~" || directory.hasPrefix("~/") {
-            return NSHomeDirectory() + directory.dropFirst()
+        guard let directory else {
+            return (agent, agent == .agy ? agyDefaultDirectory : defaultDirectory)
         }
-        if directory.hasPrefix("/") { return directory }
-        return FileManager.default.currentDirectoryPath + "/" + directory
+        guard !directory.isEmpty else { throw CLIError.usage("--dir needs a value") }
+        let resolved: String
+        if directory == "~" || directory.hasPrefix("~/") {
+            resolved = NSHomeDirectory() + directory.dropFirst()
+        } else if directory.hasPrefix("/") {
+            resolved = directory
+        } else {
+            resolved = FileManager.default.currentDirectoryPath + "/" + directory
+        }
+        return (agent, resolved)
     }
 
     /// Write the wrapper and point `settings.json` at it. Prints one line per
     /// file, `wrote`, `updated` or `unchanged`, then one line naming the
     /// statusline the wrapper hands stdin to.
-    static func install(directory: String, out: (String) -> Void) throws {
+    static func install(directory: String, agent: Agent = .claude, out: (String) -> Void) throws {
         let root = URL(fileURLWithPath: directory, isDirectory: true)
         let wrapperFile = root.appendingPathComponent(wrapperName)
         let settingsFile = root.appendingPathComponent("settings.json")
@@ -127,7 +170,8 @@ enum StatuslineCommand {
             throw CLIError.usage("statusLine.command spans several lines; the wrapper hands stdin to one line")
         }
 
-        let bytes = Data(wrapper(inner: inner).utf8)
+        let script = agent == .agy ? agyWrapper(inner: inner) : wrapper(inner: inner)
+        let bytes = Data(script.utf8)
         let existing = try? Data(contentsOf: wrapperFile)
         if existing == bytes {
             out("unchanged \(wrapperFile.path)")
@@ -138,11 +182,16 @@ enum StatuslineCommand {
         }
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: wrapperFile.path)
 
-        if configured.map({ namesWrapper($0, wrapperFile) }) == true {
+        let wantStackDefault = agent == .agy && inner == nil
+        let alreadyStackMatches = !wantStackDefault || (statusLine["stack_with_default"] as? Bool == true)
+        if configured.map({ namesWrapper($0, wrapperFile) }) == true && alreadyStackMatches {
             out("unchanged \(settingsFile.path)")
         } else {
             statusLine["type"] = "command"
             statusLine["command"] = wrapperFile.path
+            if wantStackDefault {
+                statusLine["stack_with_default"] = true
+            }
             settings["statusLine"] = statusLine
             let data = try JSONSerialization.data(
                 withJSONObject: settings, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
@@ -236,6 +285,104 @@ enum StatuslineCommand {
                 printf '%s' "$limits" > "$cache" 2>/dev/null
                 curl -s -m 2 -o /dev/null -X POST "http://127.0.0.1:${port}/api/usage/limits" \\
                   -H 'content-type: application/json' --data-binary "$limits" </dev/null >/dev/null 2>&1 &
+              fi
+            fi
+
+            \(tail)
+
+            """
+    }
+
+    /// Antigravity CLI statusline wrapper: converts `quota` buckets into
+    /// kitterm's `five_hour`/`seven_day` shape for `POST /api/usage/limits`,
+    /// and edge-triggers a `Notification` hook post to `/api/hooks` whenever
+    /// `tool_confirmation_pending` becomes true inside a kitterm session.
+    static func agyWrapper(inner: String?) -> String {
+        let tail: String
+        if let inner {
+            tail = """
+                \(innerMarker)
+                \(pipePrefix)\(inner)
+                """
+        } else {
+            tail = "# No statusline was configured before kitterm's; nothing is printed."
+        }
+        return """
+            #!/usr/bin/env bash
+            # kitterm Antigravity CLI statusline wrapper, written by `kitterm statusline install --agent agy`.
+            #
+            # Antigravity CLI hands every statusline render a JSON object on stdin.
+            # This script:
+            # 1) Converts `quota` buckets into kitterm's `five_hour`/`seven_day`
+            #    rate_limits format and posts them to `POST /api/usage/limits`.
+            # 2) Edge-triggers a `Notification` event to `POST /api/hooks` when
+            #    `tool_confirmation_pending` turns true, lighting up `[needs you]`
+            #    and firing Web Push notifications.
+            # 3) Hands stdin to the previously configured statusline (or prints
+            #    nothing when stacked with Antigravity's built-in statusline).
+            set -u
+            input=$(cat)
+
+            port_file="${KITTERM_STATE_DIR:-$HOME/.kitterm}/port"
+            if [ -r "$port_file" ]; then
+              port=$(tr -d '[:space:]' < "$port_file")
+
+              limits=$(printf '%s' "$input" | jq -c '
+                def to_window:
+                  select(.remaining_fraction != null)
+                  | {
+                      used_percentage: (((1 - .remaining_fraction) * 10000 | round) / 100),
+                      resets_at: (
+                        if (.reset_time // "") != "" then
+                          ((.reset_time | sub("\\\\.[0-9]+Z$"; "Z") | fromdateiso8601) // ((now + (.reset_in_seconds // 0)) | floor))
+                        elif .reset_in_seconds != null then
+                          ((now + .reset_in_seconds) | floor)
+                        else empty end
+                      )
+                    };
+                (.quota // {}) | to_entries | reduce .[] as $e ({};
+                  ($e.key | ascii_downcase) as $k |
+                  if ($k | test("five|5h|5_h|hour")) and (.five_hour == null) then
+                    ($e.value | to_window) as $w | if $w then .five_hour = $w else . end
+                  elif ($k | test("week|7d|7_d")) and (.seven_day == null) then
+                    ($e.value | to_window) as $w | if $w then .seven_day = $w else . end
+                  else . end
+                ) | select(length > 0)
+              ' 2>/dev/null)
+
+              if [ -n "$limits" ]; then
+                cache="${TMPDIR:-/tmp}/kitterm-limits-${UID:-0}"
+                if [ "$(cat "$cache" 2>/dev/null)" != "$limits" ] || [ -n "$(find "$cache" -mmin +1 2>/dev/null)" ]; then
+                  printf '%s' "$limits" > "$cache" 2>/dev/null
+                  curl -s -m 2 -o /dev/null -X POST "http://127.0.0.1:${port}/api/usage/limits" \\
+                    -H 'content-type: application/json' --data-binary "$limits" </dev/null >/dev/null 2>&1 &
+                fi
+              fi
+
+              if [ -n "${KITTERM_SESSION_ID:-}" ]; then
+                confirm_flag="${TMPDIR:-/tmp}/kitterm-agy-confirm-${KITTERM_SESSION_ID}"
+                pending=$(printf '%s' "$input" | jq -r 'if .tool_confirmation_pending == true then "1" else "0" end' 2>/dev/null)
+                if [ "$pending" = "1" ]; then
+                  if [ ! -f "$confirm_flag" ]; then
+                    printf '1' > "$confirm_flag" 2>/dev/null
+                    notify=$(printf '%s' "$input" | jq -c '{
+                      hook_event_name: "Notification",
+                      notification_type: "ToolPermission",
+                      message: "Tool confirmation needed",
+                      session_id: (.session_id // .conversation_id // ""),
+                      transcript_path: (.transcript_path // ""),
+                      cwd: (.cwd // "")
+                    }' 2>/dev/null)
+                    if [ -n "$notify" ]; then
+                      curl -s -m 2 -o /dev/null -X POST "http://127.0.0.1:${port}/api/hooks" \\
+                        -H 'content-type: application/json' \\
+                        -H "X-Kitterm-Session: ${KITTERM_SESSION_ID}" \\
+                        --data-binary "$notify" </dev/null >/dev/null 2>&1 &
+                    fi
+                  fi
+                else
+                  rm -f "$confirm_flag" 2>/dev/null
+                fi
               fi
             fi
 

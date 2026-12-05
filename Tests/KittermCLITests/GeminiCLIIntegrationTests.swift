@@ -223,7 +223,8 @@ final class GeminiCLIIntegrationTests: XCTestCase {
     }
 
     func testSkillsInstallDefaultsToGeminiDirectory() {
-        XCTAssertTrue(SkillsCommand.defaultDirectory.hasSuffix("/.gemini/skills"))
+        XCTAssertTrue(SkillsCommand.defaultDirectory.hasSuffix("/.gemini/config/skills"))
+        XCTAssertTrue(SkillsCommand.geminiDefaultDirectory.hasSuffix("/.gemini/skills"))
         XCTAssertTrue(SkillsCommand.claudeDefaultDirectory.hasSuffix("/.claude/skills"))
     }
 }
