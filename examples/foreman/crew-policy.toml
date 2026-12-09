@@ -1,0 +1,39 @@
+# Gemini CLI crew policy (`gemini --policy ~/.gemini/skills/foreman-loop/crew-policy.toml`).
+# Mirrors `crew-settings.json` for Claude Code: refuses `gh pr merge`,
+# `kitterm start|stop|restart`, and edits to `.github/workflows/`,
+# `docs/goals/*/goal.md`, and `docs/goals/*/corpus/`.
+# Dynamic shell checks (force pushes, pushes to the base branch, wrapped
+# commands) run through `kitterm round guard` via `KITTERM_ROUND_GUARD=1`.
+
+[[rule]]
+toolName = "run_shell_command"
+commandPrefix = [
+  "gh pr merge",
+  "kitterm start",
+  "kitterm stop",
+  "kitterm restart",
+]
+decision = "deny"
+priority = 900
+denyMessage = "Crew sessions cannot merge pull requests or manage the human's kitterm daemon. Post a BLOCKER note instead."
+
+[[rule]]
+toolName = ["write_file", "replace"]
+argsPattern = "\\.github/workflows/"
+decision = "deny"
+priority = 900
+denyMessage = ".github/workflows/ is Propose-tier. Describe the needed change in your DONE note instead."
+
+[[rule]]
+toolName = ["write_file", "replace"]
+argsPattern = "docs/goals/[^/\"]+/goal\\.md"
+decision = "deny"
+priority = 900
+denyMessage = "docs/goals/*/goal.md is Frozen inside a round. Post a BLOCKER note instead."
+
+[[rule]]
+toolName = ["write_file", "replace"]
+argsPattern = "docs/goals/[^/\"]+/corpus/"
+decision = "deny"
+priority = 900
+denyMessage = "docs/goals/*/corpus/ is Frozen inside a round. Post a BLOCKER note instead."

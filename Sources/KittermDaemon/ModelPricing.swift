@@ -62,20 +62,65 @@ public struct ModelPricing: Equatable, Sendable {
         "haiku-3-5": ModelPricing(input: 0.8, cacheWrite5m: 1, cacheWrite1h: 1.6, cacheRead: 0.08, output: 4),
     ]
 
+    /// Google Gemini API standard rates (USD per million tokens).
+    /// Gemini implicit context caching carries no write fee (`cacheWrite* = 0`),
+    /// and thinking/reasoning tokens are billed at the `output` rate.
+    static let geminiTable: [String: ModelPricing] = [
+        "4-neon": ModelPricing(input: 3, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0.3, output: 15),
+        "4-carbon": ModelPricing(input: 4, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0.4, output: 20),
+        "4-argon": ModelPricing(input: 4, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0.4, output: 20),
+        "4-hydrogen": ModelPricing(input: 1.5, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0.15, output: 7.5),
+        "3.1-pro": ModelPricing(input: 2, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0.2, output: 12),
+        "3-pro": ModelPricing(input: 2, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0.2, output: 12),
+        "3.8-flash": ModelPricing(input: 0.75, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0.075, output: 3.75),
+        "3.5-flash": ModelPricing(input: 0.5, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0.05, output: 3),
+        "3-flash": ModelPricing(input: 0.5, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0.05, output: 3),
+        "3.5-flash-lite": ModelPricing(input: 0.15, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0.015, output: 0.6),
+        "3.1-flash-lite": ModelPricing(input: 0.1, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0.01, output: 0.4),
+        "2.5-pro": ModelPricing(input: 1.25, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0.125, output: 10),
+        "2.5-flash": ModelPricing(input: 0.3, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0.03, output: 2.5),
+        "2.5-flash-lite": ModelPricing(input: 0.1, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0.01, output: 0.4),
+    ]
+
     /// The rates for a model id as a transcript writes it, or nil for an id
     /// the table does not know: the tokens are then counted and the dollars
     /// are not, never guessed from a neighbour.
     public static func rates(for id: String) -> ModelPricing? {
+        if id.hasPrefix(ModelName.geminiPrefix) {
+            return geminiRates(for: id)
+        }
         guard id.hasPrefix(ModelName.prefix) else { return nil }
         var rest = String(id.dropFirst(ModelName.prefix.count))
         if rest.hasSuffix(ModelName.longContextSuffix) {
             rest = String(rest.dropLast(ModelName.longContextSuffix.count))
         }
         var parts = rest.split(separator: "-", omittingEmptySubsequences: false).map(String.init)
-        if let last = parts.last, last.count == 8, last.allSatisfy(\.isNumber), parts.count > 1 {
-            parts.removeLast()
+        while let last = parts.last, parts.count > 1 {
+            if last.count == 8, last.allSatisfy(\.isNumber) {
+                parts.removeLast()
+            } else if last == "low" || last == "medium" || last == "high" || last == "xhigh" || last == "max" {
+                parts.removeLast()
+            } else {
+                break
+            }
         }
         return table[parts.joined(separator: "-")]
+    }
+
+    private static func geminiRates(for id: String) -> ModelPricing? {
+        let rest = String(id.dropFirst(ModelName.geminiPrefix.count))
+        var parts = rest.split(separator: "-", omittingEmptySubsequences: false).map(String.init)
+        while let last = parts.last, parts.count > 1 {
+            if last == "customtools" || last == "preview" || last == "exp"
+                || last == "high" || last == "xhigh" || last == "medium" || last == "low" || last == "max" {
+                parts.removeLast()
+            } else if last.count == 8, last.allSatisfy(\.isNumber) {
+                parts.removeLast()
+            } else {
+                break
+            }
+        }
+        return geminiTable[parts.joined(separator: "-")]
     }
 
     /// The dollars for one model's tokens at these rates.

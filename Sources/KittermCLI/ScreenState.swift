@@ -59,14 +59,17 @@ enum ScreenState {
         if let hit = firstMatch(workingRules, in: lines) {
             return Result(state: hit.rule.state, rule: hit.rule.name, line: hit.line)
         }
+        if programIsAgy(foregroundProgram), let hit = firstMatch(agyWorkingRules, in: lines) {
+            return Result(state: hit.rule.state, rule: hit.rule.name, line: hit.line)
+        }
         if let hit = firstMatch(ownJobRules, in: lines) {
             return Result(state: hit.rule.state, rule: hit.rule.name, line: hit.line)
         }
-        if !programIsClaude(foregroundProgram) {
+        if !programIsAgent(foregroundProgram) {
             let line = lines.indices.contains(cursor.row) ? Line(index: cursor.row, text: lines[cursor.row]) : nil
             return Result(state: .agentExited, rule: Self.agentExitedRuleName, line: line)
         }
-        if let result = promptResult(lines: lines, cursor: cursor) {
+        if let result = promptResult(lines: lines, cursor: cursor, foregroundProgram: foregroundProgram) {
             return result
         }
         return Result(state: .unknown, rule: "unknown: no rule matched", line: nil)
@@ -89,9 +92,29 @@ enum ScreenState {
             test: { $0.contains("Yes, I trust this folder") }
         ),
         Rule(
+            state: .trustDialog,
+            name: "trust-dialog: Gemini CLI \"Trust folder (\"",
+            test: { $0.contains("Trust folder (") || $0.contains("Do you trust this folder") }
+        ),
+        Rule(
+            state: .trustDialog,
+            name: "trust-dialog: Antigravity \"trust this workspace\"",
+            test: { $0.contains("trust this workspace") || $0.contains("Trust this workspace") || $0.contains("Do you trust the files in this folder") }
+        ),
+        Rule(
             state: .permissionDialog,
             name: "permission-dialog: \"Do you want to proceed\"",
             test: { $0.contains("Do you want to proceed") }
+        ),
+        Rule(
+            state: .permissionDialog,
+            name: "permission-dialog: Gemini CLI \"Allow once\"",
+            test: { $0.contains("Allow once") || $0.contains("Allow for this session") }
+        ),
+        Rule(
+            state: .permissionDialog,
+            name: "permission-dialog: Antigravity tool confirmation",
+            test: { $0.contains("Allow this tool") || $0.contains("Confirm tool") || $0.contains("Always Allow") }
         ),
     ]
 
@@ -115,6 +138,21 @@ enum ScreenState {
             name: "working: a \"⏺\" tool call still counting",
             test: { matches(pendingToolCallPattern, $0) && !$0.contains(" finished · ") }
         ),
+        Rule(
+            state: .working,
+            name: "working: Gemini CLI \"(esc to cancel, …)\"",
+            test: { matches(geminiWorkingPattern, $0) }
+        ),
+    ]
+
+    /// Antigravity CLI working indicators, checked only when `agy` holds the
+    /// foreground so Claude Code's "Esc to cancel" footer never false-matches.
+    private static let agyWorkingRules: [Rule] = [
+        Rule(
+            state: .working,
+            name: "working: Antigravity \"esc to interrupt/cancel\"",
+            test: { matches(agyWorkingPattern, $0) }
+        ),
     ]
 
     /// `waiting-on-own-job-1`: the status bar prints "· 1 shell · ← 2
@@ -133,6 +171,16 @@ enum ScreenState {
             state: .waitingOnOwnJob,
             name: "waiting-on-own-job: the shell count in the status bar",
             test: { matches(ownJobPattern, $0) }
+        ),
+        Rule(
+            state: .waitingOnOwnJob,
+            name: "waiting-on-own-job: Gemini CLI background shell count",
+            test: { matches(geminiOwnJobPattern, $0) }
+        ),
+        Rule(
+            state: .waitingOnOwnJob,
+            name: "waiting-on-own-job: Antigravity background task count",
+            test: { matches(agyOwnJobPattern, $0) }
         ),
     ]
 
@@ -154,6 +202,18 @@ enum ScreenState {
     private static let ownJobPattern: NSRegularExpression = {
         try! NSRegularExpression(pattern: "·\\s*\\d+\\s+(shells?|monitors?)(,\\s*\\d+\\s+(shells?|monitors?))*\\s*·")
     }()
+    private static let geminiWorkingPattern: NSRegularExpression = {
+        try! NSRegularExpression(pattern: "\\(esc to cancel,\\s*\\d")
+    }()
+    private static let agyWorkingPattern: NSRegularExpression = {
+        try! NSRegularExpression(pattern: "(?i)\\b(?:press\\s+)?esc\\s+to\\s+(?:interrupt|cancel)\\b")
+    }()
+    private static let geminiOwnJobPattern: NSRegularExpression = {
+        try! NSRegularExpression(pattern: "\\b\\d+\\s+background\\s+shells?\\b")
+    }()
+    private static let agyOwnJobPattern: NSRegularExpression = {
+        try! NSRegularExpression(pattern: "\\b\\d+\\s+background\\s+(?:tasks?|commands?)\\b")
+    }()
 
     private static func matches(_ pattern: NSRegularExpression, _ line: String) -> Bool {
         let whole = NSRange(line.startIndex..., in: line)
@@ -168,23 +228,42 @@ enum ScreenState {
     /// message, both already resolved above. A `{dim}…{/dim}` run filling
     /// the whole remainder is Claude Code's ghost suggestion, not typed
     /// text, and reads as empty, as `read_screen`'s own styling intends.
-    private static func promptResult(lines: [String], cursor: Cursor) -> Result? {
-        guard lines.indices.contains(cursor.row), let remainder = promptRemainder(of: lines[cursor.row]) else {
-            return nil
-        }
-        let line = Line(index: cursor.row, text: lines[cursor.row])
-        if remainder.isEmpty || isDimPlaceholder(remainder) {
+    private static func promptResult(lines: [String], cursor: Cursor, foregroundProgram: String?) -> Result? {
+        guard lines.indices.contains(cursor.row) else { return nil }
+        let rawLine = lines[cursor.row]
+        if let remainder = promptRemainder(of: rawLine) {
+            let line = Line(index: cursor.row, text: rawLine)
+            if remainder.isEmpty || isDimPlaceholder(remainder) {
+                return Result(
+                    state: .promptEmpty,
+                    rule: "prompt-empty: \"❯\" at the cursor, empty or a dim placeholder",
+                    line: line
+                )
+            }
             return Result(
-                state: .promptEmpty,
-                rule: "prompt-empty: \"❯\" at the cursor, empty or a dim placeholder",
+                state: .promptHasText,
+                rule: "prompt-has-text: \"❯\" at the cursor with typed text",
                 line: line
             )
         }
-        return Result(
-            state: .promptHasText,
-            rule: "prompt-has-text: \"❯\" at the cursor with typed text",
-            line: line
-        )
+        if (programIsGemini(foregroundProgram) || programIsAgy(foregroundProgram)),
+           let remainder = geminiPromptRemainder(of: rawLine) {
+            let line = Line(index: cursor.row, text: rawLine)
+            let trimmed = remainder.trimmingCharacters(in: .whitespaces)
+            if trimmed.isEmpty || isDimPlaceholder(trimmed) || isGeminiPlaceholder(trimmed) {
+                return Result(
+                    state: .promptEmpty,
+                    rule: "prompt-empty: Gemini CLI \">\" at the cursor, empty or placeholder",
+                    line: line
+                )
+            }
+            return Result(
+                state: .promptHasText,
+                rule: "prompt-has-text: Gemini CLI \">\" at the cursor with typed text",
+                line: line
+            )
+        }
+        return nil
     }
 
     /// Nil when the row is not a prompt row at all (no leading "❯"); the
@@ -197,16 +276,55 @@ enum ScreenState {
         return String(rest)
     }
 
+    /// Gemini CLI draws its input box with `> ` (optionally inside a box
+    /// border `│ > ... │`). Strip an optional leading/trailing box border
+    /// before checking for `>`.
+    private static func geminiPromptRemainder(of line: String) -> String? {
+        var trimmed = line.trimmingCharacters(in: .whitespaces)
+        if trimmed.hasPrefix("│") {
+            trimmed = String(trimmed.dropFirst()).trimmingCharacters(in: .whitespaces)
+        }
+        if trimmed.hasSuffix("│") {
+            trimmed = String(trimmed.dropLast()).trimmingCharacters(in: .whitespaces)
+        }
+        guard trimmed.hasPrefix(">") else { return nil }
+        var rest = trimmed.dropFirst()
+        if rest.hasPrefix(" ") { rest = rest.dropFirst() }
+        return String(rest)
+    }
+
     private static func isDimPlaceholder(_ remainder: String) -> Bool {
         remainder.hasPrefix("{dim}") && remainder.hasSuffix("{/dim}")
+    }
+
+    private static func isGeminiPlaceholder(_ remainder: String) -> Bool {
+        remainder.hasPrefix("Type your message")
+            || remainder.hasPrefix("{dim}Type your message")
+            || remainder.hasPrefix("Ask anything")
+            || remainder.hasPrefix("{dim}Ask anything")
     }
 
     // MARK: - agent-exited
 
     private static let agentExitedRuleName = "agent-exited: no claude in foregroundProgram"
 
+    private static func programIsAgent(_ foregroundProgram: String?) -> Bool {
+        programIsClaude(foregroundProgram) || programIsGemini(foregroundProgram) || programIsAgy(foregroundProgram)
+    }
+
     private static func programIsClaude(_ foregroundProgram: String?) -> Bool {
         guard let foregroundProgram else { return false }
         return foregroundProgram.lowercased().contains("claude")
+    }
+
+    private static func programIsGemini(_ foregroundProgram: String?) -> Bool {
+        guard let foregroundProgram else { return false }
+        return foregroundProgram.lowercased().contains("gemini")
+    }
+
+    private static func programIsAgy(_ foregroundProgram: String?) -> Bool {
+        guard let foregroundProgram else { return false }
+        let lower = foregroundProgram.lowercased()
+        return lower == "agy" || lower.hasSuffix("/agy") || lower.contains("antigravity")
     }
 }

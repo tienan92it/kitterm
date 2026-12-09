@@ -56,6 +56,12 @@ public enum TranscriptLastMessage {
     public static func read(
         path: String, window: Int = tailWindowBytes, maxCharacters: Int = maxCharacters
     ) -> Outcome {
+        if AgyTranscript.isAgyTranscript(path: path) {
+            return AgyTranscript.lastMessage(path: path, maxCharacters: maxCharacters)
+        }
+        if GeminiTranscript.isGeminiTranscript(path: path) {
+            return GeminiTranscript.lastMessage(path: path, maxCharacters: maxCharacters)
+        }
         var path = path
         var newest = Outcome.none
         for hop in 0...maxHops {

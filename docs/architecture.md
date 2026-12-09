@@ -151,25 +151,30 @@ Two properties make this robust.
 
 ### Hooks and the pane join
 
-`POST /api/hooks` is where a Claude Code session reports on itself and asks a
-human. `PreToolUse`, `Notification`, and `Stop` record the pane's agent state
-and answer at once. `PermissionRequest` is the one held event: it fires only
-when Claude would show a dialog, so an auto-allowed tool never reaches the
-daemon. The daemon holds the response until a human allows or denies it from
-any device, and the decision travels back in the JSON body. No decision is an
-answer: on expiry the agent shows its own dialog.
+`POST /api/hooks` is where a coding agent session (Gemini CLI or Claude Code)
+reports on itself and asks a human. For Gemini CLI, `kitterm hooks install
+--agent gemini` wires `kitterm hooks relay` into `~/.gemini/settings.json` for
+`SessionStart`, `BeforeAgent`, `BeforeTool`, `Notification`, and `AfterAgent`;
+for Claude Code, `PreToolUse`, `Notification`, and `Stop` record the pane's
+agent state and answer at once, while `PermissionRequest` is held until a human
+allows or denies it from any device.
 
-The same route joins a pane to its Claude Code session. Every hook payload
-carries `session_id` and `transcript_path`; the pane keeps both as
-`agentSessionId` and `agentTranscript` from whichever hook arrives first. A
-pane that already holds a join refuses a hook whose `cwd` resolves outside
-that join's project (`PtySession.admitAgentJoin`): the pane keeps its old
-join and status, a `PermissionRequest` from the stranger is never held, and
-the event feed records one `agent.join-mismatch` per refused `session_id`
-per pane. This closes a real failure: a background process that inherited
-the pane's `KITTERM_SESSION_ID` environment variable can host an unrelated
-`claude` conversation, and without the check its hooks silently took over
-the pane's reported state.
+The same route joins a pane to its agent session. Every hook payload carries
+`session_id`/`transcript_path` (or camelCase `conversationId`/`transcriptPath`
+from Antigravity CLI); the pane keeps both as `agentSessionId` and
+`agentTranscript` from whichever hook arrives first. Antigravity CLI trajectory
+transcripts (`~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/transcript.jsonl`,
+read by `AgyTranscript`), Claude Code JSONL transcripts (`~/.claude/projects/`),
+and Gemini CLI JSONL/JSON transcripts (`~/.gemini/tmp/<project>/chats/session-*.jsonl`,
+read by `GeminiTranscript`) are all read for the bill, live estimate, model
+name, last message, and daily `UsageRollup`. A pane that already holds a join refuses a hook whose `cwd` resolves outside that join's
+project (`PtySession.admitAgentJoin`): the pane keeps its old join and status,
+a `PermissionRequest` from the stranger is never held, and the event feed
+records one `agent.join-mismatch` per refused `session_id` per pane. This
+closes a real failure: a background process that inherited the pane's
+`KITTERM_SESSION_ID` environment variable can host an unrelated agent
+conversation, and without the check its hooks silently took over the pane's
+reported state.
 
 ### The bill
 

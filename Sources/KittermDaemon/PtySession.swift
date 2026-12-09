@@ -1408,21 +1408,44 @@ public final class PtySession: @unchecked Sendable {
     /// that rewrote its title reads as that title, as in `ps`. The same kind
     /// of kernel-state read as `currentDirectory`.
     static func invocationName(ofPID pid: pid_t) -> String? {
-        guard let argv0 = argv0(ofPID: pid), !argv0.isEmpty else { return nil }
+        let pair = argv0And1(ofPID: pid)
+        guard let argv0 = pair.0, !argv0.isEmpty else { return nil }
         var name = URL(fileURLWithPath: argv0).lastPathComponent
         if name.hasPrefix("-") { name.removeFirst() }
+        // Node-based CLI wrappers (such as `gemini`, whose shebang is
+        // `#!/usr/bin/env node`) have `argv[0] == "node"` and the script
+        // path in `argv[1]`. Unwrap `gemini` / `gemini.js` so `foregroundProgram`
+        // reports `"gemini"` instead of `"node"`.
+        if name == "node", let argv1 = pair.1, !argv1.isEmpty {
+            let script = URL(fileURLWithPath: argv1).lastPathComponent
+            if script == "gemini" || script == "gemini.js" {
+                return "gemini"
+            }
+        }
         return name.isEmpty ? nil : name
     }
 
-    /// A process's `argv[0]` as the kernel holds it, or nil for any failure.
-    private static func argv0(ofPID pid: pid_t) -> String? {
+    /// A process's `argv[0]` and `argv[1]` as the kernel holds them, or nils
+    /// for any failure.
+    private static func argv0And1(ofPID pid: pid_t) -> (String?, String?) {
         #if canImport(Darwin)
-        guard let args = procArgs(ofPID: pid) else { return nil }
-        let end = args.buffer[args.strings..<args.buffer.count].firstIndex(of: 0) ?? args.buffer.count
-        return String(decoding: args.buffer[args.strings..<end], as: UTF8.self)
+        guard let args = procArgs(ofPID: pid) else { return (nil, nil) }
+        let start0 = args.strings
+        guard start0 < args.buffer.count else { return (nil, nil) }
+        let end0 = args.buffer[start0..<args.buffer.count].firstIndex(of: 0) ?? args.buffer.count
+        let a0 = String(decoding: args.buffer[start0..<end0], as: UTF8.self)
+        var a1: String?
+        if args.argc >= 2 {
+            let start1 = end0 + 1
+            if start1 < args.buffer.count {
+                let end1 = args.buffer[start1..<args.buffer.count].firstIndex(of: 0) ?? args.buffer.count
+                a1 = String(decoding: args.buffer[start1..<end1], as: UTF8.self)
+            }
+        }
+        return (a0, a1)
         #else
         let fd = open("/proc/\(pid)/cmdline", O_RDONLY | O_CLOEXEC)
-        guard fd >= 0 else { return nil }
+        guard fd >= 0 else { return (nil, nil) }
         defer { _ = close(fd) }
         var bytes: [UInt8] = []
         var chunk = [UInt8](repeating: 0, count: 4096)
@@ -1430,9 +1453,13 @@ public final class PtySession: @unchecked Sendable {
             let count = read(fd, &chunk, chunk.count)
             guard count > 0 else { break }
             bytes.append(contentsOf: chunk[0..<count])
-            if let end = bytes.firstIndex(of: 0) { return String(decoding: bytes[0..<end], as: UTF8.self) }
+            if bytes.filter({ $0 == 0 }).count >= 2 { break }
         }
-        return bytes.isEmpty ? nil : String(decoding: bytes, as: UTF8.self)
+        guard !bytes.isEmpty else { return (nil, nil) }
+        let parts = bytes.split(separator: 0, maxSplits: 2, omittingEmptySubsequences: false)
+        let a0 = parts.first.map { String(decoding: $0, as: UTF8.self) }
+        let a1 = parts.count >= 2 ? String(decoding: parts[1], as: UTF8.self) : nil
+        return (a0, a1)
         #endif
     }
 

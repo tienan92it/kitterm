@@ -214,6 +214,8 @@ public final class DaemonServer: @unchecked Sendable {
         let usageRollup = UsageRollup(
             file: DaemonPaths.usageRollupFile,
             transcriptsRoot: UsageRollup.defaultTranscriptsRoot,
+            geminiHome: UsageRollup.defaultGeminiHome,
+            agyHome: UsageRollup.defaultAgyHome,
             projects: .shared
         )
         self.usageRollup = usageRollup

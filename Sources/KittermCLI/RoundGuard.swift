@@ -26,6 +26,9 @@ enum RoundGuard {
     /// or nil when git fails.
     typealias Git = @Sendable (_ args: [String], _ directory: String) -> String?
 
+    static let shellTools: Set<String> = ["Bash", "run_shell_command", "ShellTool"]
+    static let geminiWriteTools: Set<String> = ["write_file", "replace"]
+
     /// The exit code. `input` reads stdin, and only the hook path calls it,
     /// so `--check` never waits on a terminal; `out` and `err` take the
     /// lines for stdout and stderr.
@@ -41,17 +44,47 @@ enum RoundGuard {
             err(usage)
             return 2
         }
-        guard let object = try? JSONSerialization.jsonObject(with: input()) as? [String: Any],
-              let tool = object["tool_name"] as? String
-        else {
+        guard let object = try? JSONSerialization.jsonObject(with: input()) as? [String: Any] else {
             err("kitterm round guard: cannot read the hook input (no tool_name); the call is refused")
             return 2
         }
-        guard tool == "Bash" else { return 0 }
+        // Antigravity CLI PreToolUse payload uses camelCase (`hookEventName`,
+        // `toolCall: { name, args }`) and expects stdout JSON with `decision`.
+        if (object["hookEventName"] as? String) == "PreToolUse" || object["toolCall"] is [String: Any] {
+            if let reason = agyRefusal(object: object, git: git) {
+                let message = "kitterm round guard refused: \(reason). A crew session never does this; "
+                    + "post a BLOCKER note if the round needs it."
+                out(agyDenyJSON(reason: message))
+                return 0
+            }
+            out(#"{"decision":"allow"}"#)
+            return 0
+        }
+        guard let tool = object["tool_name"] as? String else {
+            err("kitterm round guard: cannot read the hook input (no tool_name); the call is refused")
+            return 2
+        }
+        let isGeminiHook = (object["hook_event_name"] as? String) == "BeforeTool"
+        if geminiWriteTools.contains(tool) {
+            let toolInput = object["tool_input"] as? [String: Any]
+            let targetPath = (toolInput?["file_path"] as? String) ?? (toolInput?["path"] as? String)
+            if let targetPath, let cwd = object["cwd"] as? String,
+               let reason = protectedPathRefusal(path: targetPath, cwd: cwd) {
+                err("kitterm round guard refused: \(reason). A crew session never does this; "
+                    + "post a BLOCKER note if the round needs it.")
+                return 2
+            }
+            if isGeminiHook { out("{}") }
+            return 0
+        }
+        guard shellTools.contains(tool) else {
+            if isGeminiHook { out("{}") }
+            return 0
+        }
         guard let command = (object["tool_input"] as? [String: Any])?["command"] as? String,
               let cwd = object["cwd"] as? String
         else {
-            err("kitterm round guard: the Bash hook input has no tool_input.command or cwd; the call is refused")
+            err("kitterm round guard: the \(tool) hook input has no tool_input.command or cwd; the call is refused")
             return 2
         }
         if let reason = refusal(command: command, cwd: cwd, git: git) {
@@ -59,7 +92,67 @@ enum RoundGuard {
                 + "post a BLOCKER note if the round needs it.")
             return 2
         }
+        if isGeminiHook { out("{}") }
         return 0
+    }
+
+    /// Evaluate an Antigravity CLI `PreToolUse` payload (`toolCall.name` +
+    /// `toolCall.args` + `cwd`/`workspacePaths`). Returns the refusal reason,
+    /// or nil when the tool call is allowed.
+    static func agyRefusal(object: [String: Any], git: Git = defaultGit) -> String? {
+        guard let toolCall = object["toolCall"] as? [String: Any],
+              let tool = toolCall["name"] as? String
+        else {
+            return "the hook input has no toolCall.name"
+        }
+        let args = toolCall["args"] as? [String: Any]
+        let cwd = (object["cwd"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            ?? (object["workspacePaths"] as? [String])?.first
+        switch tool {
+        case "run_command":
+            guard let command = args?["CommandLine"] as? String, let cwd else {
+                return "the run_command hook input has no CommandLine or cwd"
+            }
+            return refusal(command: command, cwd: cwd, git: git)
+        case "write_file", "edit_file":
+            if let path = args?["Path"] as? String, let cwd {
+                return protectedPathRefusal(path: path, cwd: cwd)
+            }
+            return nil
+        default:
+            return nil
+        }
+    }
+
+    static func agyDenyJSON(reason: String) -> String {
+        let payload: [String: Any] = ["decision": "deny", "reason": reason]
+        if let data = try? JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys]),
+           let text = String(data: data, encoding: .utf8) {
+            return text
+        }
+        return #"{"decision":"deny","reason":"kitterm round guard refused"}"#
+    }
+
+    /// Protected repository paths that a crew must never edit:
+    /// `.github/workflows/`, `docs/goals/*/goal.md`, `docs/goals/*/corpus/`.
+    static func protectedPathRefusal(path: String, cwd: String) -> String? {
+        let resolved = URL(fileURLWithPath: resolve(path, from: cwd)).standardizedFileURL.path
+        let components = resolved.split(separator: "/").map(String.init)
+        for index in components.indices {
+            if components[index] == ".github", index + 1 < components.count, components[index + 1] == "workflows" {
+                return "editing \(path) under .github/workflows/"
+            }
+            if components[index] == "docs", index + 3 < components.count, components[index + 1] == "goals" {
+                let item = components[index + 3]
+                if item == "goal.md" && index + 4 == components.count {
+                    return "editing \(path) (goal.md is Frozen)"
+                }
+                if item == "corpus" {
+                    return "editing \(path) under corpus/ (Frozen)"
+                }
+            }
+        }
+        return nil
     }
 
     /// The reason to refuse `command` run in `cwd`, or nil.
@@ -74,6 +167,8 @@ enum RoundGuard {
             } else if let script = shellScript(words) {
                 if let reason = refusal(command: script, cwd: directory, git: git) { return reason }
             } else if name == "git", let reason = gitRefusal(Array(words.dropFirst()), viaXargs: viaXargs, directory: directory, git: git) {
+                return reason
+            } else if name == "gh", let reason = ghRefusal(Array(words.dropFirst()), viaXargs: viaXargs) {
                 return reason
             } else if let reason = kittermRefusal(words, viaXargs: viaXargs) {
                 return reason
@@ -176,6 +271,19 @@ enum RoundGuard {
     /// The base branch by the rule `kitterm round open` uses.
     private static func baseBranch(in directory: String, git: Git) -> String {
         KnowledgeBase.baseBranch { git($0, directory) }
+    }
+
+    // MARK: - gh pr merge
+
+    private static func ghRefusal(_ args: [String], viaXargs: Bool) -> String? {
+        if viaXargs, args.first == "pr" {
+            return "gh pr with a verb xargs builds, so it cannot be known; write the command out"
+        }
+        let nonFlags = args.filter { !$0.hasPrefix("-") }
+        if nonFlags.count >= 2, nonFlags[0] == "pr", nonFlags[1] == "merge" {
+            return "gh pr merge (only the human merges a pull request)"
+        }
+        return nil
     }
 
     // MARK: - kitterm start, stop, restart

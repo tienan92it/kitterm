@@ -231,6 +231,12 @@ public final class TranscriptEstimateCache: @unchecked Sendable {
     /// with it. It reads every file whole and keeps no cache entry: a round
     /// closes once, and a window is not the cache's "since the last bill".
     public static func estimate(forTranscriptAt path: String, from: Int64, to: Int64, now: Date = Date()) -> TranscriptEstimate.Outcome {
+        if AgyTranscript.isAgyTranscript(path: path) {
+            return AgyTranscript.estimate(path: path, from: from, to: to, now: now)
+        }
+        if GeminiTranscript.isGeminiTranscript(path: path) {
+            return GeminiTranscript.estimate(path: path, from: from, to: to, now: now)
+        }
         guard let (size, _) = TranscriptModelCache.fingerprint(path) else {
             return .unreadable("cannot stat \(path): \(String(cString: strerror(errno)))")
         }
@@ -260,6 +266,12 @@ public final class TranscriptEstimateCache: @unchecked Sendable {
     /// row, so `kitterm round close` dates a session by when its Claude Code
     /// session began.
     public static func firstTimestamp(ofTranscriptAt path: String, window: Int = 1 << 20) -> Date? {
+        if AgyTranscript.isAgyTranscript(path: path) {
+            return AgyTranscript.firstTimestamp(path: path)
+        }
+        if GeminiTranscript.isGeminiTranscript(path: path) {
+            return GeminiTranscript.firstTimestamp(path: path)
+        }
         guard let handle = FileHandle(forReadingAtPath: path) else { return nil }
         defer { try? handle.close() }
         guard let data = try? handle.read(upToCount: window) else { return nil }
@@ -275,6 +287,12 @@ public final class TranscriptEstimateCache: @unchecked Sendable {
     /// The estimate for the session whose transcript is at `path`, its
     /// subagent files included, as of `now`.
     public func estimate(forTranscriptAt path: String, now: Date = Date()) -> TranscriptEstimate.Outcome {
+        if AgyTranscript.isAgyTranscript(path: path) {
+            return AgyTranscript.estimate(path: path, now: now)
+        }
+        if GeminiTranscript.isGeminiTranscript(path: path) {
+            return GeminiTranscript.estimate(path: path, now: now)
+        }
         guard let (size, mtime) = TranscriptModelCache.fingerprint(path) else {
             forget(path)
             return .unreadable("cannot stat \(path): \(String(cString: strerror(errno)))")

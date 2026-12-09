@@ -72,6 +72,29 @@ public final class UsageRollup: @unchecked Sendable {
         return base.appendingPathComponent("projects", isDirectory: true)
     }
 
+    /// Where Gemini CLI keeps its state (`projects.json`, `tmp/<project>/chats/`):
+    /// `$GEMINI_CLI_HOME`, else `$GEMINI_DATA_DIR`, else `~/.gemini`.
+    public static var defaultGeminiHome: URL {
+        if let dir = ProcessInfo.processInfo.environment["GEMINI_CLI_HOME"], !dir.isEmpty {
+            return URL(fileURLWithPath: dir, isDirectory: true)
+        }
+        if let dir = ProcessInfo.processInfo.environment["GEMINI_DATA_DIR"], !dir.isEmpty {
+            return URL(fileURLWithPath: dir, isDirectory: true)
+        }
+        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".gemini", isDirectory: true)
+    }
+
+    /// Where Antigravity CLI keeps its state (`brain/<conversationId>/.system_generated/logs/transcript.jsonl`):
+    /// `$AGY_DATA_DIR`, else `~/.gemini/antigravity-cli`.
+    public static var defaultAgyHome: URL {
+        if let dir = ProcessInfo.processInfo.environment["AGY_DATA_DIR"], !dir.isEmpty {
+            return URL(fileURLWithPath: dir, isDirectory: true)
+        }
+        return FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent(".gemini", isDirectory: true)
+            .appendingPathComponent("antigravity-cli", isDirectory: true)
+    }
+
     /// The project a session's cwd resolved to when it was read.
     public struct ProjectRef: Codable, Equatable, Sendable {
         public var id: String
@@ -137,13 +160,13 @@ public final class UsageRollup: @unchecked Sendable {
     public enum SessionRole: String, Codable, CaseIterable, Sendable {
         case root, crew
 
-        /// `crew` when the cwd sits under a `.claude/worktrees/` directory,
-        /// which is where every crew session runs (`LOOP.md`); `root`
+        /// `crew` when the cwd sits under a `.claude/worktrees/` or `.gemini/worktrees/`
+        /// directory, which is where every crew session runs (`LOOP.md`); `root`
         /// otherwise, and for a record with no cwd.
         public static func of(cwd: String?) -> SessionRole {
             guard let cwd else { return .root }
             let path = cwd.hasSuffix("/") ? cwd : cwd + "/"
-            return path.contains("/.claude/worktrees/") ? .crew : .root
+            return (path.contains("/.claude/worktrees/") || path.contains("/.gemini/worktrees/")) ? .crew : .root
         }
     }
 
@@ -200,6 +223,8 @@ public final class UsageRollup: @unchecked Sendable {
 
     private let file: URL
     private let transcriptsRoot: URL
+    private let geminiHome: URL?
+    private let agyHome: URL?
     private let projects: ProjectStore
     private let zone: TimeZone
     private let lock = NIOLock()
@@ -208,9 +233,18 @@ public final class UsageRollup: @unchecked Sendable {
     private var refreshedAt: Int64
     private var timer: DispatchSourceTimer?
 
-    public init(file: URL, transcriptsRoot: URL, projects: ProjectStore, zone: TimeZone = .current) {
+    public init(
+        file: URL,
+        transcriptsRoot: URL,
+        geminiHome: URL? = nil,
+        agyHome: URL? = nil,
+        projects: ProjectStore,
+        zone: TimeZone = .current
+    ) {
         self.file = file
         self.transcriptsRoot = transcriptsRoot
+        self.geminiHome = geminiHome
+        self.agyHome = agyHome
         self.projects = projects
         self.zone = zone
         if let shape = Self.load(file) {
@@ -253,7 +287,16 @@ public final class UsageRollup: @unchecked Sendable {
     @discardableResult
     public func refresh(now: Date = Date()) -> RefreshReport {
         let started = Date()
-        let listed = Self.list(transcriptsRoot)
+        var listed = Self.list(transcriptsRoot)
+        if let geminiHome {
+            listed += Self.listGemini(geminiHome)
+        }
+        if let agyHome {
+            listed += Self.listAgy(agyHome)
+        }
+        if geminiHome != nil || agyHome != nil {
+            listed.sort { $0.key < $1.key }
+        }
         let before = lock.withLock { (sessions, fileZone) }
         let zoneChanged = before.1 != zone.identifier
         var replaced: [String: SessionRecord] = [:]
@@ -292,12 +335,87 @@ public final class UsageRollup: @unchecked Sendable {
     }
 
     struct Listed {
+        enum Kind { case claude, gemini, agy }
         var key: String
         var path: String
         var size: Int64
         var mtime: Int64
         var subagents: [String]
         var subagentBytes: Int64
+        var kind: Kind = .claude
+        var cwdFallback: String? = nil
+    }
+
+    /// Every `tmp/<project>/chats/session-*.{jsonl,json}` under `geminiHome`.
+    /// Keys are prefixed with `gemini/` so they never collide with Claude keys.
+    static func listGemini(_ home: URL) -> [Listed] {
+        let manager = FileManager.default
+        let tmpRoot = home.appendingPathComponent("tmp", isDirectory: true)
+        let keys: Set<URLResourceKey> = [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey]
+        guard let dirs = try? manager.contentsOfDirectory(at: tmpRoot, includingPropertiesForKeys: [.isDirectoryKey]) else {
+            return []
+        }
+        let projectsMap = GeminiTranscript.projectsMap(geminiHome: home)
+        var listed: [Listed] = []
+        for dir in dirs where (try? dir.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
+            let chatsDir = dir.appendingPathComponent("chats", isDirectory: true)
+            guard let entries = try? manager.contentsOfDirectory(at: chatsDir, includingPropertiesForKeys: Array(keys)) else {
+                continue
+            }
+            let slug = dir.lastPathComponent
+            let cwdFallback = projectsMap[slug]
+            for entry in entries where entry.pathExtension == "jsonl" || entry.pathExtension == "json" {
+                guard entry.lastPathComponent.hasPrefix("session-"),
+                      let values = try? entry.resourceValues(forKeys: keys),
+                      values.isDirectory != true
+                else { continue }
+                listed.append(Listed(
+                    key: "gemini/" + slug + "/" + entry.lastPathComponent,
+                    path: entry.path,
+                    size: Int64(values.fileSize ?? 0),
+                    mtime: Int64(((values.contentModificationDate ?? Date(timeIntervalSince1970: 0)).timeIntervalSince1970 * 1000).rounded()),
+                    subagents: [],
+                    subagentBytes: 0,
+                    kind: .gemini,
+                    cwdFallback: cwdFallback
+                ))
+            }
+        }
+        return listed.sorted { $0.key < $1.key }
+    }
+
+    /// Every `brain/<conversationId>/.system_generated/logs/transcript.jsonl`
+    /// under `agyHome`. Keys are prefixed with `agy/` so they never collide
+    /// with Claude or Gemini CLI keys.
+    static func listAgy(_ home: URL) -> [Listed] {
+        let manager = FileManager.default
+        let brainRoot = home.appendingPathComponent("brain", isDirectory: true)
+        let keys: Set<URLResourceKey> = [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey]
+        guard let dirs = try? manager.contentsOfDirectory(at: brainRoot, includingPropertiesForKeys: [.isDirectoryKey]) else {
+            return []
+        }
+        var listed: [Listed] = []
+        for dir in dirs where (try? dir.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
+            let transcript = dir
+                .appendingPathComponent(".system_generated", isDirectory: true)
+                .appendingPathComponent("logs", isDirectory: true)
+                .appendingPathComponent("transcript.jsonl")
+            guard let values = try? transcript.resourceValues(forKeys: keys),
+                  values.isDirectory != true
+            else { continue }
+            let id = dir.lastPathComponent
+            listed.append(Listed(
+                key: "agy/" + id + "/transcript.jsonl",
+                path: transcript.path,
+                size: Int64(values.fileSize ?? 0),
+                mtime: Int64(((values.contentModificationDate ?? Date(timeIntervalSince1970: 0)).timeIntervalSince1970 * 1000).rounded()),
+                subagents: [],
+                subagentBytes: 0,
+                kind: .agy,
+                cwdFallback: nil
+            ))
+        }
+        return listed.sorted { $0.key < $1.key }
     }
 
     /// Every `<dir>/<session>.jsonl` under `root`, with its subagent files
@@ -341,7 +459,15 @@ public final class UsageRollup: @unchecked Sendable {
     }
 
     private func read(_ entry: Listed) -> SessionRecord {
-        let usage = TranscriptUsage.read(path: entry.path, subagents: entry.subagents, zone: zone)
+        let usage: TranscriptUsage
+        switch entry.kind {
+        case .claude:
+            usage = TranscriptUsage.read(path: entry.path, subagents: entry.subagents, zone: zone)
+        case .gemini:
+            usage = GeminiTranscript.usage(path: entry.path, cwdFallback: entry.cwdFallback, zone: zone)
+        case .agy:
+            usage = AgyTranscript.usage(path: entry.path, cwdFallback: entry.cwdFallback, zone: zone)
+        }
         var billed = false
         var total = 0.0
         var startDay: String?

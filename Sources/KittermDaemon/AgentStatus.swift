@@ -97,12 +97,24 @@ public struct AgentJoin: Sendable, Equatable {
     /// The join a hook payload carries, or nil when either field is missing,
     /// empty, or over its bound. Both fields or neither: a session id with
     /// no path cannot be billed and a path with no id cannot be named.
+    ///
+    /// Accepts both snake_case (`session_id`, `transcript_path` from Claude Code
+    /// and Gemini CLI) and camelCase (`conversationId`, `transcriptPath` from
+    /// Antigravity CLI), expanding a leading `~/` on `transcriptPath`.
     public static func parse(_ event: [String: Any]?) -> AgentJoin? {
-        guard let sessionID = event?["session_id"] as? String,
-              let path = event?["transcript_path"] as? String,
+        guard let sessionID = (event?["session_id"] as? String) ?? (event?["conversationId"] as? String),
+              let rawPath = (event?["transcript_path"] as? String) ?? (event?["transcriptPath"] as? String),
               !sessionID.isEmpty, sessionID.count <= maxSessionIDLength,
-              !path.isEmpty, path.count <= maxTranscriptPathLength
+              !rawPath.isEmpty
         else { return nil }
+        let path: String
+        if rawPath.hasPrefix("~/") {
+            let home = FileManager.default.homeDirectoryForCurrentUser.path
+            path = home + String(rawPath.dropFirst(1))
+        } else {
+            path = rawPath
+        }
+        guard path.count <= maxTranscriptPathLength else { return nil }
         return AgentJoin(sessionID: sessionID, transcriptPath: path)
     }
 

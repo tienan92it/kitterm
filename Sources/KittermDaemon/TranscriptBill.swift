@@ -152,6 +152,24 @@ public struct TranscriptBill: Codable, Equatable, Sendable {
     /// is read as it is at that moment: a partial last line is
     /// `.noBill(.lastLineIncomplete)`, never an error.
     public static func read(path: String, window: Int = tailWindowBytes) -> Outcome {
+        if AgyTranscript.isAgyTranscript(path: path) {
+            guard let summary = AgyTranscript.read(path: path) else {
+                return .unreadable("cannot read Antigravity transcript \(path)")
+            }
+            guard summary.turns.contains(where: { $0.tokens != nil }) else {
+                return .noBill(.noCostStateLine)
+            }
+            return .bill(AgyTranscript.bill(from: summary))
+        }
+        if GeminiTranscript.isGeminiTranscript(path: path) {
+            guard let summary = GeminiTranscript.read(path: path) else {
+                return .unreadable("cannot read Gemini transcript \(path)")
+            }
+            guard summary.messages.contains(where: { $0.tokens != nil }) else {
+                return .noBill(.noCostStateLine)
+            }
+            return .bill(GeminiTranscript.bill(from: summary))
+        }
         switch readTail(path: path, window: window) {
         case .tail(let tail, let wholeFile):
             return parseTail(tail, tailIsWholeFile: wholeFile)

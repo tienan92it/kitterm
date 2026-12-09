@@ -32,34 +32,31 @@ You do three things once.
    `--retain-logs` keeps each session's output on disk past the 4 MiB memory
    ring, so a long crew run stays fully readable.
 
-2. Give the foreman the MCP toolset. Register the bridge with your agent:
+2. Give the foreman the MCP toolset:
 
    ```
-   claude mcp add kitterm -- kitterm mcp
+   agy mcp add kitterm kitterm mcp         # Antigravity CLI (default)
+   gemini mcp add kitterm kitterm mcp      # Gemini CLI
+   claude mcp add kitterm -- kitterm mcp   # Claude Code
    ```
 
-   The bridge is a stdio MCP server. It proxies the daemon's HTTP API and holds
-   no state.
+   The bridge is a stateless stdio MCP server over the daemon's HTTP API.
 
-3. Let a crew agent ask you for permission. Add the hook config so a
-   permission dialog reaches the fleet view:
+3. Connect agent hooks so `working`, `needs-input`, `completed`, and permission
+   prompts reach the fleet view:
 
    ```
-   kitterm hooks >> ~/.claude/settings.json
+   kitterm hooks install                   # Antigravity CLI (~/.gemini/config/hooks.json)
+   kitterm statusline install --agent agy  # Antigravity quota + tool confirmation alerts
+   kitterm hooks install --agent gemini    # Gemini CLI (~/.gemini/settings.json)
+   kitterm hooks >> ~/.claude/settings.json # Claude Code (merge by hand)
    ```
 
-   Merge it by hand — `kitterm hooks` prints the block, it does not edit the
-   file. The held event is `PermissionRequest`, which fires only when Claude
-   would show you a dialog; an auto-allowed tool never touches the daemon, so
-   the hooks are safe to install for every session. The daemon then holds that
-   dialog until you allow or deny it from any device. No decision is an
-   answer: on expiry the agent shows the dialog in its own pane.
-
-   Two limits. A crew you run with `claude -p` never raises a dialog — print
-   mode refuses a tool instead of asking — so give such a crew
-   `--dangerously-skip-permissions` or `--allowedTools`. And a session whose
-   `permissions.defaultMode` is `auto` never asks either; approvals only
-   reach the fleet view from a session that would have asked you.
+   For Antigravity CLI, `hooks install` wires `kitterm hooks relay` into
+   `SessionStart`, `PreInvocation`, `PreToolUse`, and `Stop` (enforcing
+   `kitterm round guard` when `KITTERM_ROUND_GUARD=1`; no-op outside kitterm).
+   For Claude Code, `PermissionRequest` holds a dialog until answered in
+   `/sessions`.
 
 ## The tools
 
@@ -104,23 +101,19 @@ vocabulary:
 - `exited` — the shell is gone; the records still read.
 - `unknown` — a new shell, or one with no shell-integration marks.
 
-A crew agent must run Claude Code with `kitterm hooks` installed for
-`needs-input`, `needs-approval`, and `completed`; `working` comes from its
-`PreToolUse` hook, which is recorded and never held. A session with no hooks still
-reports `working`, `idle`, `failed`, and `exited` from its shell-integration
-marks.
+A crew agent needs `kitterm hooks install` (Antigravity CLI),
+`kitterm hooks install --agent gemini` (Gemini CLI), or `kitterm hooks`
+(Claude Code) for `needs-input`, `needs-approval`, and `completed`; `working`
+comes from `PreInvocation`/`PreToolUse` (`BeforeAgent`/`BeforeTool` on Gemini).
+A session with no hooks still reports `working`, `idle`, `failed`, and `exited`
+from its shell-integration marks.
 
 ## What holds the terminal
 
-Each row also carries `foregroundProgram`: the name of the program that took
-the terminal from the shell, such as `claude` or `vim`. The name is the one
-the program was started under, its `argv[0]`, so a pane that runs Claude Code
-reads `claude` although the launcher execs a binary named after its version
-(ADR 0004). The field is absent when the shell itself is at its prompt. Use it to tell a crew session whose
-agent is still running from one whose agent has quit, which the typed state
-alone does not say: `completed` means the agent's turn finished, whether or
-not `claude` is still there to take the next message. The daemon reads the
-field from the kernel at each call.
+Each row carries `foregroundProgram`: the name of the foreground program
+(`agy`, `gemini`, `claude`, `vim`) from `argv[0]` (with Node-wrapped `gemini`
+unwrapped, ADR 0004). Absent at a shell prompt. Read from the kernel on demand
+to tell a live agent from one that exited (`completed` only means a turn ended).
 
 ## The loop
 
@@ -326,15 +319,17 @@ under that goal's sub-header with its round; a label no folder carries reads
 
 ## Example skills
 
-`examples/foreman/` holds reference Claude Code skills you copy and tune:
+`examples/foreman/` holds reference foreman skills (defaulting to Gemini CLI
+with Gemini Neon; Claude Code remains supported):
 
 - `foreman-loop.md` — the standing foreman: the procedure of the goal loop.
 - `review-crew.md` — spawn a review session per dimension, collect the notes.
 - `triage.md` — reproduce a bug in its own session, confirm the root cause.
 
-`kitterm skills install` writes each of them to `~/.claude/skills/<name>/SKILL.md`,
-and the crew settings file `crew-settings.json` (`docs/control-plane.md`)
-beside `foreman-loop` (`--dir <path>` picks another directory). It prints one line per file:
-`wrote`, `updated`, or `unchanged`. `kitterm skills list` prints the names and
-descriptions. The binary embeds the files, so the installed skills match the
-release that installed them.
+`kitterm skills install` writes each of them to `~/.gemini/skills/<name>/SKILL.md`
+(pass `--agent claude` for `~/.claude/skills`, or `--dir <path>` for any
+directory), plus `crew-policy.toml` (Gemini CLI `--policy`) and
+`crew-settings.json` (Claude Code `--settings`) beside `foreman-loop`
+(`docs/control-plane.md`). It prints one line per file: `wrote`, `updated`, or
+`unchanged`. `kitterm skills list` prints the names and descriptions. The binary
+embeds the files, so the installed skills match the release that installed them.
