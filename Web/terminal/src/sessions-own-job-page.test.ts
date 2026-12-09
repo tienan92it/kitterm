@@ -5,8 +5,9 @@ import { type ModelRow, type ProjectSummary } from "./sessions-model";
 
 /**
  * The page prints the count of a done row's own running jobs as visible
- * text, in the `.line-detail` every line uses, so a touch device shows it;
- * a tooltip alone does not. A count that changes repaints the row.
+ * text, in the `.line-detail` every line uses, shown on wide/tablet
+ * viewports (`>= 768px`, hidden on phones per `sessions.css` rule 7).
+ * A count that changes repaints the row.
  */
 const NOW = Date.now();
 const kitterm: ProjectSummary = { id: "kitterm", name: "kitterm", root: "/w/kitterm", registered: true, knowledge: "docs/goals" };

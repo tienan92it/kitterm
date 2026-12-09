@@ -378,6 +378,81 @@ final class HookOwnJobRouteTests: XCTestCase {
         XCTAssertEqual(sent, 0)
     }
 
+    /// Symmetric count transitions: `completed(0) -> completed(1)` emits
+    /// `agent.status` with `ownJobs: "1"`, while a repeated `completed(1)`
+    /// stays silent.
+    func testCompletedZeroToOneEmitsAndRepeatedNonZeroStaysSilent() async throws {
+        let id = try await registerPane()
+        try await hook(id, Self.preToolUse)
+        try await hook(id, Self.stopWithNoJob)
+        try await hook(id, Self.stopWithAShell)
+        try await hook(id, Self.stopWithAShell)
+
+        let row = try await sessionRow(id)
+        XCTAssertEqual(row["mergedState"] as? String, "completed")
+        XCTAssertEqual(ownJobs(row), 1)
+        XCTAssertEqual(statusEvents(id), [
+            ["status": "working"],
+            ["status": "completed"],
+            ["status": "completed", "ownJobs": "1"],
+        ])
+    }
+
+    /// Per-agent split on background jobs: Antigravity CLI (`agy`) sends
+    /// `fullyIdle: false` on `Stop` with no job count and holds `working`
+    /// (answering `{"decision":"allow"}`), while Claude Code's `Stop` with
+    /// `background_tasks` records `completed` with `ownJobs` (answering `{}`).
+    func testAgyStopWithFullyIdleFalseStaysWorkingAlongsideClaudeBackgroundTasks() async throws {
+        let id = try await registerPane()
+
+        let pre = try await post(
+            "/api/hooks",
+            #"{"hookEventName":"PreInvocation"}"#,
+            headers: ["X-Kitterm-Session": id.uuidString]
+        )
+        XCTAssertEqual(pre.status, 200)
+        XCTAssertEqual(pre.body, "{}")
+
+        let agyBusyStop = try await post(
+            "/api/hooks",
+            #"{"hookEventName":"Stop","fullyIdle":false}"#,
+            headers: ["X-Kitterm-Session": id.uuidString]
+        )
+        XCTAssertEqual(agyBusyStop.status, 200)
+        XCTAssertEqual(agyBusyStop.body, #"{"decision":"allow"}"#)
+        var row = try await sessionRow(id)
+        XCTAssertEqual(row["mergedState"] as? String, "working")
+        XCTAssertNil(ownJobs(row))
+        XCTAssertEqual(statusEvents(id), [["status": "working"]])
+
+        let agyIdleStop = try await post(
+            "/api/hooks",
+            #"{"hookEventName":"Stop","fullyIdle":true}"#,
+            headers: ["X-Kitterm-Session": id.uuidString]
+        )
+        XCTAssertEqual(agyIdleStop.status, 200)
+        XCTAssertEqual(agyIdleStop.body, #"{"decision":"allow"}"#)
+        row = try await sessionRow(id)
+        XCTAssertEqual(row["mergedState"] as? String, "completed")
+        XCTAssertNil(ownJobs(row))
+
+        let claudeStop = try await post(
+            "/api/hooks",
+            Self.stopWithAShell,
+            headers: ["X-Kitterm-Session": id.uuidString]
+        )
+        XCTAssertEqual(claudeStop.status, 200)
+        XCTAssertEqual(claudeStop.body, "{}")
+        row = try await sessionRow(id)
+        XCTAssertEqual(row["mergedState"] as? String, "completed")
+        XCTAssertEqual(ownJobs(row), 1)
+        XCTAssertEqual(statusEvents(id), [
+            ["status": "working"],
+            ["status": "completed"],
+            ["status": "completed", "ownJobs": "1"],
+        ])
+    }
+
     /// A new turn replaces the report, so the idle notice of the earlier
     /// turn is read as on main.
     func testAfterANewTurnStartsTheIdleNoticeIsNotDropped() async throws {
@@ -518,5 +593,49 @@ final class HookOwnJobRouteTests: XCTestCase {
         )
         XCTAssertEqual(old.status?.ownJobs, 0)
         XCTAssertEqual(old.status?.endedWithOwnJob, false)
+    }
+
+    /// `AgentStatus.init` enforces `ownJobs == 0` for non-`.completed` reports
+    /// and clamps negative counts to zero, including when restored from
+    /// malformed `TakeoverState.AgentStatusRecord` JSON.
+    func testAgentStatusInitEnforcesOwnJobsInvariantAndClampsMalformedTakeoverJSON() throws {
+        let now = Date(timeIntervalSince1970: 1_795_000_000)
+
+        let working = AgentStatus(report: .working, message: nil, at: now, ownJobs: 3)
+        XCTAssertEqual(working.ownJobs, 0)
+        XCTAssertFalse(working.endedWithOwnJob)
+
+        let needsInput = AgentStatus(report: .needsInput, message: "Approve?", at: now, ownJobs: 2)
+        XCTAssertEqual(needsInput.ownJobs, 0)
+        XCTAssertFalse(needsInput.endedWithOwnJob)
+
+        let negative = AgentStatus(report: .completed, message: nil, at: now, ownJobs: -5)
+        XCTAssertEqual(negative.ownJobs, 0)
+        XCTAssertFalse(negative.endedWithOwnJob)
+
+        let positive = AgentStatus(report: .completed, message: nil, at: now, ownJobs: 2)
+        XCTAssertEqual(positive.ownJobs, 2)
+        XCTAssertTrue(positive.endedWithOwnJob)
+
+        let malformedWorking = try JSONDecoder().decode(
+            TakeoverState.AgentStatusRecord.self,
+            from: Data(#"{"report":"working","at":1795000000000,"ownJobs":2}"#.utf8)
+        )
+        XCTAssertEqual(malformedWorking.status?.ownJobs, 0)
+        XCTAssertEqual(malformedWorking.status?.endedWithOwnJob, false)
+
+        let malformedNeedsInput = try JSONDecoder().decode(
+            TakeoverState.AgentStatusRecord.self,
+            from: Data(#"{"report":"needs-input","at":1795000000000,"ownJobs":4}"#.utf8)
+        )
+        XCTAssertEqual(malformedNeedsInput.status?.ownJobs, 0)
+        XCTAssertEqual(malformedNeedsInput.status?.endedWithOwnJob, false)
+
+        let malformedNegative = try JSONDecoder().decode(
+            TakeoverState.AgentStatusRecord.self,
+            from: Data(#"{"report":"completed","at":1795000000000,"ownJobs":-3}"#.utf8)
+        )
+        XCTAssertEqual(malformedNegative.status?.ownJobs, 0)
+        XCTAssertEqual(malformedNegative.status?.endedWithOwnJob, false)
     }
 }

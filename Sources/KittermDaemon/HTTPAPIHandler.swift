@@ -3773,19 +3773,19 @@ final class HTTPAPIHandler: ChannelInboundHandler, RemovableChannelHandler, @unc
                         emitAgentStatus(sessionID, session: session, report: .working, message: nil)
                     }
                 case "Notification":
-                    // The idle notice after a turn that ended with a job of
-                    // its own still running is not a request for the human.
-                    // Dropped, so the report stays `completed`.
-                    if AgentStatus.isIdleNotice(event), session.agentStatus?.endedWithOwnJob == true {
-                        break
-                    }
                     let rawMessage = event?["message"] as? String
                     let fallback = (event?["notification_type"] as? String) == "ToolPermission"
                         ? "Tool permission needed"
                         : nil
                     let text = (rawMessage?.isEmpty == false ? rawMessage : fallback)
                     let message = text.map { String($0.prefix(KittermConstants.maxSessionNoteLength)) }
-                    if session.recordAgentStatus(.needsInput, message: message) {
+                    // The idle notice after a turn that ended with a job of
+                    // its own still running is not a request for the human;
+                    // checked and recorded atomically under `stateLock`.
+                    if session.recordAgentNotification(
+                        message: message,
+                        isIdleNotice: AgentStatus.isIdleNotice(event)
+                    ) {
                         emitAgentStatus(sessionID, session: session, report: .needsInput, message: message)
                     }
                 case "Stop", "AfterAgent":

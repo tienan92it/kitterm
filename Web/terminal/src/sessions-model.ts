@@ -931,9 +931,8 @@ export function ownJobDetail(row: ModelRow): string | null {
 /**
  * The one line a session row prints, read at `now`.
  *
- * `what` is the count of the agent's own running jobs, else the agent's
- * message, else the note a program or a person set, else the last command,
- * else nothing. `since` measures from the last
+ * `what` is the agent's message, else the note a program or a person set,
+ * else the last command, else nothing. `since` measures from the last
  * output, because that is when the row's state began: the prompt that
  * waits, the command that failed, the shell that went quiet; a working row
  * reads `now` while it is alive and grows when it stalls. `place` shows
@@ -948,7 +947,7 @@ export function rowLine(row: ModelRow, now: number, base: string | undefined = r
     name: rowName(row),
     state: stateTag(row),
     place: row.name ? whereOf(row, base) : null,
-    what: ownJobDetail(row) ?? row.agent?.message ?? row.note ?? command,
+    what: row.agent?.message ?? row.note ?? command,
     since: typeof row.lastOutputAt === "number" ? spanLabel(now - row.lastOutputAt) : null,
   };
 }

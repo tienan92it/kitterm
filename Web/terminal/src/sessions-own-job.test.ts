@@ -15,21 +15,25 @@ function row(overrides: Partial<ModelRow>): ModelRow {
 
 describe("a row whose turn ended with a job of its own running", () => {
   it("prints done with the detail for one job", () => {
-    const line = rowLine(row({ mergedState: "completed", agent: { ownJobs: 1 } }), NOW);
+    const done = row({ mergedState: "completed", agent: { ownJobs: 1 } });
+    const line = rowLine(done, NOW);
     expect(line.state).toBe("[done]");
-    expect(line.what).toBe("1 job running");
+    expect(ownJobDetail(done)).toBe("1 job running");
+    expect(line.what).toBeNull();
   });
 
   it("counts more than one job", () => {
     expect(ownJobDetail(row({ mergedState: "completed", agent: { ownJobs: 3 } }))).toBe("3 jobs running");
   });
 
-  it("puts the count before a note and the last command", () => {
-    const line = rowLine(
-      row({ mergedState: "completed", agent: { ownJobs: 1 }, note: "round 2", lastCommand: "claude" }),
-      NOW,
-    );
-    expect(line.what).toBe("1 job running");
+  it("keeps row.note and lastCommand in line.what when ownJobs > 0", () => {
+    const withNote = row({ mergedState: "completed", agent: { ownJobs: 1 }, note: "round 2", lastCommand: "claude" });
+    expect(ownJobDetail(withNote)).toBe("1 job running");
+    expect(rowLine(withNote, NOW).what).toBe("round 2");
+
+    const withCommand = row({ mergedState: "completed", agent: { ownJobs: 2 }, lastCommand: "claude" });
+    expect(ownJobDetail(withCommand)).toBe("2 jobs running");
+    expect(rowLine(withCommand, NOW).what).toBe("$ claude");
   });
 
   it("does not need a person", () => {

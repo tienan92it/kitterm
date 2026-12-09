@@ -1775,19 +1775,38 @@ public final class PtySession: @unchecked Sendable {
     /// always a transition.
     ///
     /// `ownJobs` is the count of running background jobs a `Stop` named; it
-    /// rides on the `completed` report. A count above zero that changes is
-    /// a transition: the idle notice is dropped while that count stands
-    /// (`HTTPAPIHandler.handleHookEvent`), so without this the `Stop` of the
-    /// turn that reports the job's result would be a `completed` after a
-    /// `completed`, and the feed would not hear it.
+    /// rides on the `completed` report. Any change in the count (`0 -> N`,
+    /// `N -> M`, `N -> 0`) is a transition, while an unchanged count (`0 -> 0`,
+    /// `N -> N`) stays silent: the idle notice is dropped while a count stands
+    /// (`recordAgentNotification`), so without this the `Stop` of the turn that
+    /// reports the job's result would be a `completed` after a `completed`, and
+    /// the feed would not hear it.
     @discardableResult
     public func recordAgentStatus(_ report: AgentReport, message: String?, ownJobs: Int = 0) -> Bool {
         stateLock.withLock {
-            let previous = agentStatusStorage
-            agentStatusStorage = AgentStatus(report: report, message: message, at: Date(), ownJobs: ownJobs)
-            let countChanged = (previous?.ownJobs ?? 0) > 0 && previous?.ownJobs != ownJobs
-            return previous?.report != report || previous?.message != message || countChanged
+            recordAgentStatusLocked(report, message: message, ownJobs: ownJobs)
         }
+    }
+
+    /// Record a `Notification` hook atomically under `stateLock`: while the
+    /// standing report ended with a running job of its own, an `idle_prompt`
+    /// notice is dropped without replacing the standing `completed` report.
+    @discardableResult
+    public func recordAgentNotification(message: String?, isIdleNotice: Bool) -> Bool {
+        stateLock.withLock {
+            if isIdleNotice, agentStatusStorage?.endedWithOwnJob == true {
+                return false
+            }
+            return recordAgentStatusLocked(.needsInput, message: message, ownJobs: 0)
+        }
+    }
+
+    private func recordAgentStatusLocked(_ report: AgentReport, message: String?, ownJobs: Int) -> Bool {
+        let previous = agentStatusStorage
+        let next = AgentStatus(report: report, message: message, at: Date(), ownJobs: ownJobs)
+        agentStatusStorage = next
+        let countChanged = (previous?.ownJobs ?? 0) != next.ownJobs
+        return previous?.report != report || previous?.message != message || countChanged
     }
 
     /// The Claude Code session that ran here, if a hook has named one.
