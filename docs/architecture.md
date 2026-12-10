@@ -151,13 +151,17 @@ Two properties make this robust.
 
 ### Hooks and the pane join
 
-`POST /api/hooks` is where a coding agent session (Gemini CLI or Claude Code)
-reports on itself and asks a human. For Gemini CLI, `kitterm hooks install
---agent gemini` wires `kitterm hooks relay` into `~/.gemini/settings.json` for
-`SessionStart`, `BeforeAgent`, `BeforeTool`, `Notification`, and `AfterAgent`;
-for Claude Code, `PreToolUse`, `Notification`, and `Stop` record the pane's
-agent state and answer at once, while `PermissionRequest` is held until a human
-allows or denies it from any device.
+`POST /api/hooks` is where a coding agent session (Antigravity CLI `agy`,
+Gemini CLI, or Claude Code) reports on itself and asks a human. For Antigravity
+CLI, `kitterm hooks install` wires `kitterm hooks relay` into `SessionStart`,
+`PreInvocation`, `PreToolUse`, and `Stop` (`PreToolUse` and `Stop` answer
+`{"decision":"allow"}`); for Gemini CLI, `kitterm hooks install --agent gemini`
+wires `kitterm hooks relay` into `~/.gemini/settings.json` for `SessionStart`,
+`BeforeAgent`, `BeforeTool`, `Notification` (with a `"Tool permission needed"`
+fallback for `ToolPermission`), and `AfterAgent`; for Claude Code, `PreToolUse`,
+`Notification`, and `Stop` record the pane's agent state and answer `{}` at
+once, while `PermissionRequest` is held until a human allows or denies it from
+any device.
 
 The same route joins a pane to its agent session. Every hook payload carries
 `session_id`/`transcript_path` (or camelCase `conversationId`/`transcriptPath`
@@ -721,6 +725,41 @@ a message again. The memory lives in this process only. A restart ends every she
 nothing that was waiting exists to be told about twice. A live upgrade restores each
 session's last hook report, which gates the `agent.status` transition at its source, so
 an unchanged state is silent before it reaches the notifier.
+
+**A turn that ends with its own job running.** Coding agents report background
+jobs on two distinct shapes, and the daemon handles each explicitly:
+Antigravity CLI (`agy`) sends `fullyIdle: false` on `Stop` with no job count
+and no follow-up `idle_prompt` notice, so `Stop`/`AfterAgent` guards on
+`(event?["fullyIdle"] as? Bool) != false` and holds `working` until a later
+`Stop` reports idle. Claude Code 2.1.330+ sends `background_tasks` on `Stop`
+with an exact count and fires `Notification` (`notification_type:
+"idle_prompt"`) 60 s later. `AgentStatus.runningJobs` counts the entries whose
+`status` is `running`, whatever their `type`, and `AgentStatus.init` enforces
+`ownJobs = report == .completed ? max(0, ownJobs) : 0`.
+`HTTPAPIHandler.handleHookEvent` records `completed` with that count in
+`ownJobs`; `GET /api/sessions` exposes `agent.ownJobs` as an integer (only
+while `mergedState` is `completed`, which only that hook report gives), while
+the `agent.status` event on `GET /api/events` carries `data.ownJobs` as a
+string when the count is above zero. `MergedSessionState.merge` does not read
+the count, so the state is the same with and without a job. The one change for
+Claude Code is at the source of the transition: `PtySession.recordAgentNotification`
+checks `endedWithOwnJob` and records `.needsInput` atomically under a single
+`stateLock`, dropping an `idle_prompt` notice while the standing report is
+`completed` with `ownJobs > 0`, so the feed and the notifier see no
+`needs-input`. No time limit applies. Because that notice no longer stands
+between two `Stop`s, `PtySession.recordAgentStatus` treats any change in
+`ownJobs` (`0 -> N`, `N -> M`, `N -> 0`) as a transition while `0 -> 0` and
+`N -> N` stay silent, so a `Stop` after a job starts or ends still reaches the
+feed. Gemini CLI (`BeforeAgent`/`BeforeTool`/`AfterAgent`) sends neither
+`background_tasks` nor `fullyIdle` and follows the plain `working`/`needs-input`/`completed`
+path. The count goes through a live upgrade (`TakeoverState`, an optional
+field, sanitized through `AgentStatus.init`). The signal is the hook payload
+and not the screen: the daemon does not emulate a terminal (ADR 0001), and the
+status bar rule `waiting-on-own-job` stays in the CLI (`ScreenState.swift`) for
+`screen_state`. A payload without the fields acts as before. The limit of the
+rule: a question in the last message of such a Claude turn gets no `needs-input`
+from the idle notice; the row reads `completed` with the count, and the
+`completed` event still wakes a watcher.
 
 **Rate limit.** At most 4 messages per session per 60 seconds. A message past the
 limit is dropped and logged, not queued: a human told four times in a minute that one

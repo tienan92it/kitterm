@@ -871,6 +871,12 @@ final class HTTPAPIHandler: ChannelInboundHandler, RemovableChannelHandler, @unc
                 "at": Int(agent.at.timeIntervalSince1970 * 1000),
             ]
             if let message = agent.message { status["message"] = message }
+            // The agent ended its turn with jobs of its own still running.
+            // Only while this report is what `mergedState` was read from:
+            // the merge gives `completed` from a hook report and from no
+            // other evidence, so newer marks, a held approval and an exit
+            // each remove the count.
+            if merged == .completed, agent.endedWithOwnJob { status["ownJobs"] = agent.ownJobs }
             item["agent"] = status
         }
         // The Claude Code session that ran here, from its hooks: the id and
@@ -3378,10 +3384,11 @@ final class HTTPAPIHandler: ChannelInboundHandler, RemovableChannelHandler, @unc
     /// blocks on the feed reads one event per transition, never one per tool
     /// call.
     private func emitAgentStatus(
-        _ sessionID: UUID, session: PtySession, report: AgentReport, message: String?
+        _ sessionID: UUID, session: PtySession, report: AgentReport, message: String?, ownJobs: Int = 0
     ) {
         var data = ["status": report.rawValue]
         if let message { data["message"] = message }
+        if ownJobs > 0 { data["ownJobs"] = String(ownJobs) }
         eventLog.append(type: "agent.status", session: sessionID, data: data)
         observePush(sessionID, session: session, reason: message)
     }
@@ -3772,16 +3779,27 @@ final class HTTPAPIHandler: ChannelInboundHandler, RemovableChannelHandler, @unc
                         : nil
                     let text = (rawMessage?.isEmpty == false ? rawMessage : fallback)
                     let message = text.map { String($0.prefix(KittermConstants.maxSessionNoteLength)) }
-                    if session.recordAgentStatus(.needsInput, message: message) {
+                    // The idle notice after a turn that ended with a job of
+                    // its own still running is not a request for the human;
+                    // checked and recorded atomically under `stateLock`.
+                    if session.recordAgentNotification(
+                        message: message,
+                        isIdleNotice: AgentStatus.isIdleNotice(event)
+                    ) {
                         emitAgentStatus(sessionID, session: session, report: .needsInput, message: message)
                     }
                 case "Stop", "AfterAgent":
                     // Antigravity's Stop hook sets `fullyIdle: false` when
                     // background commands are still running; only mark the
-                    // session completed once it is idle.
-                    if (event?["fullyIdle"] as? Bool) != false,
-                       session.recordAgentStatus(.completed, message: nil) {
-                        emitAgentStatus(sessionID, session: session, report: .completed, message: nil)
+                    // session completed once it is idle. Claude Code's Stop
+                    // sends `background_tasks` and records `completed` with
+                    // the count in `ownJobs`.
+                    guard (event?["fullyIdle"] as? Bool) != false else { break }
+                    let ownJobs = AgentStatus.runningJobs(in: event)
+                    if session.recordAgentStatus(.completed, message: nil, ownJobs: ownJobs) {
+                        emitAgentStatus(
+                            sessionID, session: session, report: .completed, message: nil, ownJobs: ownJobs
+                        )
                     }
                 default:
                     break

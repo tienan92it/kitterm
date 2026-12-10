@@ -52,8 +52,10 @@ export type ModelRow = {
   lastOutputAt?: number;
   /** Free-text status note set by a program or a person (`post_note`). */
   note?: string;
-  /** The session's latest Claude Code hook report; the row reads the message. */
-  agent?: { message?: string };
+  /** The session's latest Claude Code hook report; the row reads the
+   * message, and `ownJobs`: how many background jobs of its own the agent
+   * left running, present only on a `completed` row whose turn ended with one. */
+  agent?: { message?: string; ownJobs?: number };
   /** The model id the session's transcript last answered with, as Claude
    * Code wrote it; absent until the session has an assistant turn. */
   agentModel?: string;
@@ -914,6 +916,16 @@ export function spanLabel(ms: number): string {
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours}h`;
   return `${Math.floor(hours / 24)}d`;
+}
+
+/** The detail of a completed row whose agent ended its turn with background
+ * jobs of its own still running (`agent.ownJobs` from the daemon). The row
+ * keeps the word of its state and does not need a person. Null for every
+ * other row. */
+export function ownJobDetail(row: ModelRow): string | null {
+  const jobs = row.agent?.ownJobs ?? 0;
+  if (stateOf(row) !== "completed" || jobs < 1) return null;
+  return jobs === 1 ? "1 job running" : `${jobs} jobs running`;
 }
 
 /**
