@@ -28,3 +28,4 @@ None. 2026-12-29: the human approved `goal.md` and `plan.md` (PR #226).
 
 None. The goal is done. The human merges PR #226. After the release, run
 `kitterm skills update` once by hand: v0.56.0 has no such step in its upgrade.
+To reopen the goal, set `Status: active` and write a new queue.
