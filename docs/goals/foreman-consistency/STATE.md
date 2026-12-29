@@ -1,6 +1,6 @@
 # STATE: foreman-consistency
 
-- Status: waiting
+- Status: active
 - Round: 0 of 3 in this budget (first budget)
 - Rounds total: 0
 - Last floor: green (2026-12-10, before round 1: main CI on 78b271d)
@@ -18,8 +18,7 @@ None.
 
 ## Proposals waiting on the human
 
-- Approve the draft `goal.md` and `plan.md`, or edit them. The foreman
-  wrote the draft on the human's word of 2026-12-29.
+None. 2026-12-29: the human approved `goal.md` and `plan.md` (PR #226).
 
 ## Done
 
@@ -27,6 +26,5 @@ None.
 
 ## Next action
 
-The human approves the draft `goal.md` and `plan.md`. The foreman then sets
-`Status: active` and opens round 1 with
-`kitterm round open <root> foreman-consistency --task agent-skills`.
+Round 1: `agent-skills` from `plan.md` row 1; proof: completion conditions 1
+and 2. The crew waits for `FOREMAN: approved` on its `PLAN` note before code.
