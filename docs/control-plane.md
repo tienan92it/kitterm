@@ -238,6 +238,39 @@ This file holds the section `AGENTS.md` carried until 2026-11-10 (goal `lean-con
   `~/.gemini/skills`; `--agent claude` writes to `~/.claude/skills`), and
   prints one line per file: `wrote`, `updated`, or `unchanged`.
   `kitterm skills list` prints each skill's name and description.
+- `kitterm skills check [--agent <agent>] [--dir <path>]` writes nothing and
+  prints one line per installed file, `<state> <path>`:
+
+  | State | Meaning |
+  |---|---|
+  | `current` | the bytes this binary writes for the agent |
+  | `behind` | a text that kitterm wrote before: an older release, or the variant of another agent |
+  | `edited` | any other bytes, or a symlink |
+  | `missing` | no file |
+
+  With no flag it covers each of the three default directories that holds
+  the `SKILL.md` of a kitterm skill, with the variant of that directory, and
+  prints `no kitterm skill installed` when none does. With a flag it covers
+  the five files of that one directory. `SkillHistory` holds the SHA-256 of
+  every text by installed path: the 49 source files of v0.19.0 to v0.56.0,
+  then each rendered variant and each support file. `SkillHistoryTests`
+  fails when a current text is absent. In a checkout with the release tags
+  it also reads every tag's `examples/foreman/` and fails when a released
+  text is absent; without tags that test is skipped.
+- `kitterm skills update [--agent <agent>] [--dir <path>]` covers the same
+  files. It rewrites a `behind` file and prints `updated`. It leaves an
+  `edited` file, and the line names the command that overwrites the edits:
+  `kitterm skills install --agent <agent>`. It never writes through a
+  symlink: a linked file, or a file in a linked skill directory, reads
+  `edited`. It installs no missing skill. It writes a missing support file
+  only beside a `SKILL.md` that is current after the run.
+- `kitterm upgrade` runs `<prefix>/bin/kitterm skills update` after the
+  installer ends, because the binary that runs the upgrade holds the old
+  text. The step runs with or without a daemon, and when the staged version
+  already runs. It prints the lines except `unchanged`. A failure prints
+  `skills not updated: <reason>` and the upgrade goes on
+  (`SkillsUpgradeStep`). v0.56.0 and older have no such step, so the first
+  upgrade from one of them updates no skill.
   Each file under `examples/foreman/*.md` is the one source of a skill, embedded
   byte for byte. The markers `{{agy}}`, `{{gemini}}`, `{{claude}}` and `{{all}}`
   bound the text of one agent; a marker can name several agents

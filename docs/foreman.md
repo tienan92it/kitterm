@@ -327,4 +327,5 @@ usable skill: the markers `{{agy}}`, `{{gemini}}`, `{{claude}}` and
 skill, the variant that starts that agent, as `<dir>/<name>/SKILL.md`:
 `agy` (the default) in `~/.gemini/config/skills`, `gemini` in
 `~/.gemini/skills`, `claude` in `~/.claude/skills`, or `--dir <path>`.
-`docs/control-plane.md` gives the support files and `kitterm skills list`.
+`docs/control-plane.md` gives the support files, `kitterm skills list`,
+and `skills check` and `skills update`, which `kitterm upgrade` runs.

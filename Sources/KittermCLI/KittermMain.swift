@@ -270,6 +270,9 @@ enum KittermMain {
                                       # force push, kitterm start|stop|restart
               kitterm skills install [--agent agy|gemini|claude] [--dir DIR] | list
                                       # write the foreman skills into ~/.gemini/config/skills (default), ~/.gemini/skills, or ~/.claude/skills
+              kitterm skills check|update [--agent agy|gemini|claude] [--dir DIR]
+                                      # name each installed skill file as current, behind, edited
+                                      # or missing; update rewrites the files that are behind
               kitterm statusline install [--agent claude|agy] [--dir DIR] | print [--agent claude|agy]
                                       # wrap Claude Code or Antigravity CLI statusline so it posts
                                       # the quota (and agy tool confirmations) to the daemon
@@ -427,6 +430,14 @@ enum KittermMain {
             default) ~/.gemini/config/skills, gemini ~/.gemini/skills,
             claude ~/.claude/skills. --dir alone writes the agy variant.
             skills list prints each skill's name and description.
+            skills check writes nothing and prints one line per installed
+            file: current, behind (a text an older kitterm wrote), edited or
+            missing, then the path. With no --agent and no --dir it covers
+            each of the three default directories that holds a kitterm skill.
+            skills update rewrites each behind file, leaves an edited file
+            and names it, and installs no skill that is missing. A symlink
+            reads edited: update never writes through one. kitterm upgrade
+            runs the new build's skills update after the installer.
 
             Session profiles (~/.kitterm/profiles.json) name connect commands
             run at session start — open /?profile=<name> or use /sessions:
@@ -1270,6 +1281,13 @@ enum KittermMain {
                 detail: "installer exited with status \(process.terminationStatus)"
             )
         }
+
+        // Before any return below, so it also runs with no daemon and when the
+        // staged version is the one that runs already.
+        SkillsUpgradeStep.run(
+            binary: prefix.appendingPathComponent("bin/kitterm"),
+            out: { print($0) }, err: { writeError($0 + "\n") }
+        )
 
         let staged = installedVersion() ?? "unknown"
         guard let runningBefore else {
