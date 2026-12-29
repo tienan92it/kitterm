@@ -421,9 +421,12 @@ enum KittermMain {
 
             skills install writes the reference foreman skills under
             examples/foreman/ (foreman-loop, review-crew, triage) to
-            <dir>/<name>/SKILL.md, default ~/.claude/skills, and prints one
-            line per file: wrote, updated, or unchanged. skills list prints
-            each skill's name and description.
+            <dir>/<name>/SKILL.md, and prints one line per file: wrote,
+            updated, or unchanged. --agent picks the variant, which starts
+            crews with that agent, and the default directory: agy (the
+            default) ~/.gemini/config/skills, gemini ~/.gemini/skills,
+            claude ~/.claude/skills. --dir alone writes the agy variant.
+            skills list prints each skill's name and description.
 
             Session profiles (~/.kitterm/profiles.json) name connect commands
             run at session start — open /?profile=<name> or use /sessions:

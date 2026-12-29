@@ -235,7 +235,20 @@ This file holds the section `AGENTS.md` carried until 2026-11-10 (goal `lean-con
   the static guardrail files of a crew session. `kitterm skills install` writes
   the skills and support files under `<dir>/foreman-loop/` (default
   `~/.gemini/config/skills` for Antigravity CLI; `--agent gemini` writes to
-  `~/.gemini/skills`; `--agent claude` writes to `~/.claude/skills`). The skill
+  `~/.gemini/skills`; `--agent claude` writes to `~/.claude/skills`), and
+  prints one line per file: `wrote`, `updated`, or `unchanged`.
+  Each file under `examples/foreman/*.md` is the one source of a skill, embedded
+  byte for byte. The markers `{{agy}}`, `{{gemini}}`, `{{claude}}` and `{{all}}`
+  bound the text of one agent; a marker can name several agents
+  (`{{agy,claude}}`), and the text after it, up to the next marker, goes only
+  to them. `ForemanSkills.render` writes the variant of the `--agent`: `agy`
+  when the flag is absent, with `--dir` too. A variant holds its own start
+  command, guard, model table and dialog text, and an unknown marker fails
+  the install and `SkillVariantsTests`. The `gemini` variant starts a crew with
+  `KITTERM_ROUND_GUARD=1 gemini --model <id> --skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml`,
+  the `claude` variant with
+  `claude --model <id> --settings ~/.claude/skills/foreman-loop/crew-settings.json`.
+  The `agy` variant
   starts each Antigravity CLI crew with
   `KITTERM_ROUND_GUARD=1 agy --model <id> --mode auto`, so no session of the
   foreman or the human enables the dynamic crew guard. Both static files and
