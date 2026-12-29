@@ -1,14 +1,13 @@
 # STATE: foreman-consistency
 
 - Status: active
-- Round: 0 of 3 in this budget (first budget)
-- Rounds total: 0
-- Last floor: green (2026-12-10, before round 1: main CI on 78b271d)
+- Round: 1 of 3 in this budget (first budget)
+- Rounds total: 1
+- Last floor: green (2026-12-29, round 1 after: swift test, PR CI on 3df124f)
 - Updated: 2026-12-29
 
 ## Queue
 
-1. `agent-skills` (capability 1), round 1, PR #226.
 2. `skills-check` (capability 2)
 3. `foreman-start` (capability 3)
 
@@ -22,9 +21,9 @@ None. 2026-12-29: the human approved `goal.md` and `plan.md` (PR #226).
 
 ## Done
 
-None.
+- `agent-skills`, round 1, `3df124f`, PR #226. See `rounds/001.md`.
 
 ## Next action
 
-Round 1: `agent-skills` from `plan.md` row 1; proof: completion conditions 1
-and 2. The crew waits for `FOREMAN: approved` on its `PLAN` note before code.
+Round 2: `skills-check` from `plan.md` row 2; proof: completion conditions 3,
+4 and 5. `LoopWordCeilingTests` has no word left, so the round trims first.
