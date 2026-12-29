@@ -8,6 +8,8 @@ import XCTest
 /// a run with no flag gets its three "default" directories from the test.
 final class SkillsCheckTests: XCTestCase {
     private var home: URL!
+    /// Files a test made unreadable; `tearDown` gives the mode back.
+    private var unreadable: [URL] = []
 
     override func setUpWithError() throws {
         home = URL(fileURLWithPath: NSTemporaryDirectory())
@@ -16,6 +18,9 @@ final class SkillsCheckTests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
+        for file in unreadable {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+        }
         try? FileManager.default.removeItem(at: home)
     }
 
@@ -233,6 +238,45 @@ final class SkillsCheckTests: XCTestCase {
         XCTAssertEqual(try run(["check"]), expected.map { $0.replacingOccurrences(of: "unchanged ", with: "current ") })
         XCTAssertEqual(try snapshot(), before, "a link or its target changed")
         for target in targets { XCTAssertEqual(try Data(contentsOf: target), Data(old.utf8)) }
+    }
+
+    /// A file that exists and cannot be read is never `missing`: `check` and
+    /// `update` print it as `edited` with the reason, and `update` writes
+    /// neither it nor a support file beside it.
+    func testAnUnreadableFileIsNamedAndNeverWritten() throws {
+        try run(["install", "--agent", "claude"])
+        let old = try ForemanSkills.render(ForemanSkills.triage, for: .agy)
+        let skill = file(.claude, "foreman-loop/SKILL.md")
+        let triage = file(.claude, "triage/SKILL.md")
+        try Data(old.utf8).write(to: triage)
+        try FileManager.default.removeItem(at: file(.claude, "foreman-loop/crew-policy.toml"))
+        unreadable = [skill, triage]
+        for file in unreadable {
+            try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: file.path)
+        }
+        XCTAssertNil(FileManager.default.contents(atPath: triage.path), "mode 000 must stop this user's read")
+
+        let all = try paths(.claude)
+        for command in ["check", "update"] {
+            let lines = try run([command])
+            let same = command == "check" ? "current" : "unchanged"
+            XCTAssertEqual(lines.count, 5)
+            for index in [0, 2] {
+                XCTAssertTrue(
+                    lines[index].hasPrefix("edited \(all[index]) (cannot be read, so kitterm does not write it: "),
+                    lines[index])
+            }
+            XCTAssertEqual(lines[1], "\(same) \(all[1])")
+            XCTAssertEqual(lines[3], "\(same) \(all[3])")
+            XCTAssertEqual(lines[4], "missing \(all[4])", "no support file beside a skill that cannot be read")
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: all[4]))
+        for file in unreadable {
+            try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+        }
+        XCTAssertEqual(try Data(contentsOf: triage), Data(old.utf8), "update wrote a file that it could not read")
+        XCTAssertEqual(
+            try String(contentsOf: skill, encoding: .utf8), try ForemanSkills.render(ForemanSkills.foremanLoop, for: .claude))
     }
 
     // MARK: - "Upkeep" (completion condition 5)

@@ -435,8 +435,9 @@ enum KittermMain {
             missing, then the path. With no --agent and no --dir it covers
             each of the three default directories that holds a kitterm skill.
             skills update rewrites each behind file, leaves an edited file
-            and names it, and installs no skill that is missing. A symlink
-            reads edited: update never writes through one. kitterm upgrade
+            and names it, and installs no skill that is missing. A symlink,
+            or a file that cannot be read, reads edited with the reason:
+            update never writes one. kitterm upgrade
             runs the new build's skills update after the installer.
 
             Session profiles (~/.kitterm/profiles.json) name connect commands

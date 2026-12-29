@@ -179,9 +179,10 @@ enum SkillsCommand {
         /// The text this binary writes for the agent.
         let contents: String
         let state: SkillState
-        /// True when the file, or the skill directory that holds it, is a
-        /// symlink. Its state is `edited`: `update` never writes through one.
-        let symlink: Bool
+        /// Why `update` never writes this file, whatever its bytes: it or
+        /// its skill directory is a symlink, or it exists and cannot be
+        /// read. Its state is then `edited`. Nil for every other file.
+        let refusal: String?
     }
 
     /// True when `directory` holds the `SKILL.md` of one kitterm skill.
@@ -192,19 +193,32 @@ enum SkillsCommand {
     }
 
     /// The state of every file `install` writes for `agent` under
-    /// `directory`. It reads and writes nothing else.
+    /// `directory`. It reads and writes nothing else. Only a file that does
+    /// not exist is `missing`: one that exists and cannot be read is
+    /// `edited`, with the error as its reason.
     static func inspect(
         directory: String, agent: SkillAgent, known: [String: Set<String>] = SkillHistory.hashes
     ) throws -> [InstalledFile] {
         let root = URL(fileURLWithPath: directory, isDirectory: true)
         return try ForemanSkills.installed(for: agent).map { path, contents in
             let file = root.appendingPathComponent(path)
-            if isSymlink(file.deletingLastPathComponent().path) || isSymlink(file.path) {
-                return InstalledFile(path: path, file: file, contents: contents, state: .edited, symlink: true)
+            func refused(_ reason: String) -> InstalledFile {
+                InstalledFile(path: path, file: file, contents: contents, state: .edited, refusal: reason)
             }
-            let state = SkillHistory.state(
-                of: try? Data(contentsOf: file), expected: contents, known: known[path] ?? [])
-            return InstalledFile(path: path, file: file, contents: contents, state: state, symlink: false)
+            if isSymlink(file.deletingLastPathComponent().path) || isSymlink(file.path) {
+                return refused("a symlink: kitterm does not write through it")
+            }
+            let data: Data?
+            do {
+                _ = try FileManager.default.attributesOfItem(atPath: file.path)
+                data = try Data(contentsOf: file)
+            } catch CocoaError.fileReadNoSuchFile, CocoaError.fileNoSuchFile {
+                data = nil
+            } catch {
+                return refused("cannot be read, so kitterm does not write it: \(error.localizedDescription)")
+            }
+            let state = SkillHistory.state(of: data, expected: contents, known: known[path] ?? [])
+            return InstalledFile(path: path, file: file, contents: contents, state: state, refusal: nil)
         }
     }
 
@@ -224,9 +238,7 @@ enum SkillsCommand {
     private static func line(_ file: InstalledFile, hint: String) -> String {
         let line = "\(file.state.rawValue) \(file.file.path)"
         guard file.state == .edited else { return line }
-        return line + (file.symlink
-            ? " (a symlink: kitterm does not write through it)"
-            : " (\(hint) overwrites the edits)")
+        return line + " (\(file.refusal ?? "\(hint) overwrites the edits"))"
     }
 
     /// Rewrite each `behind` file and print `updated`. A `current` file
