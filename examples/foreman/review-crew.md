@@ -68,7 +68,7 @@ Do this before every `send_input` into a pane that runs an interactive agent.
    review criterion:
    {{agy}}`spawn_session name="review-<dimension>" labels={crew:"review", task:"<dimension>"} input="KITTERM_ROUND_GUARD=1 agy --model gemini-4-neon-high --mode auto\n"`
    {{gemini}}`spawn_session name="review-<dimension>" labels={crew:"review", task:"<dimension>"} input="KITTERM_ROUND_GUARD=1 gemini --model gemini-4-neon --skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml\n"`
-   {{claude}}`spawn_session name="review-<dimension>" labels={crew:"review", task:"<dimension>"} input="claude --model claude-fable-5-2 --settings ~/.claude/skills/foreman-loop/crew-settings.json\n"`
+   {{claude}}`spawn_session name="review-<dimension>" labels={crew:"review", task:"<dimension>"} input="claude --model 'claude-fable-5-2' --settings ~/.claude/skills/foreman-loop/crew-settings.json\n"`
    {{all}}Run "Read before you type", then `send_input` the review prompt: the diff
    to read, the one dimension to judge, the instruction to find issues, then
    try to refute each one and keep only the survivors, and the instruction

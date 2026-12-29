@@ -20,7 +20,7 @@ you drive the crew yourself from the fleet view; the machinery is the same.
 
 ## Set up
 
-You do three things once, then start a foreman.
+You do four things.
 
 1. Start the daemon with agent control. The foreman spawns shells and types
    into them, so the daemon needs the write routes:
@@ -57,6 +57,15 @@ You do three things once, then start a foreman.
    `kitterm round guard` when `KITTERM_ROUND_GUARD=1`; no-op outside kitterm).
    For Claude Code, `PermissionRequest` holds a dialog until answered in
    `/sessions`.
+
+4. Start a foreman for a scope directory:
+
+   ```
+   kitterm foreman start <scope> [--agent agy|gemini|claude]
+   ```
+
+   It opens the foreman's pane and starts the agent on the `foreman-loop`
+   skill; `docs/control-plane.md` gives the refusals.
 
 ## The tools
 
@@ -203,15 +212,6 @@ the skill's. This section says how the tools behave in any loop.
    `kill_session` it, or `archive_session` it when its output is worth
    keeping. The 64 session ceiling is the only bound the daemon applies.
 
-4. Start a foreman for a scope directory:
-
-   ```
-   kitterm foreman start <scope> [--agent agy|gemini|claude]
-   ```
-
-   It opens the foreman's pane and starts the agent on the `foreman-loop`
-   skill; `docs/control-plane.md` gives the refusals.
-
 ## One foreman for every scope
 
 One foreman runs per scope and serves every project under it.
@@ -294,14 +294,10 @@ process. A restart costs every crew agent its run; an in-place upgrade
 
 ## Crew conventions
 
-Use labels so a fleet of sessions stays attributable.
-
 - `crew:<name>` groups the sessions one foreman manages.
 - `task:<slug>` names the piece of work a session owns.
 - `traceparent:<w3c>` passes a trace context through, so a session's commands
   correlate with a span you own. kitterm emits no traces itself.
-
-Filter the fleet by any label: `list_sessions label="crew:alpha"`.
 
 The goal loop reserves keys of its own; the Labels table in
 `docs/goals/LOOP.md` is the one list of them. The foreman's own pane carries
@@ -311,8 +307,7 @@ reads "no foreman running" when none exists.
 ## What a human sees
 
 Open `/sessions` from any device. The fleet view shows every crew session with
-its typed state, its name, and its last command. It repaints the instant a
-session changes — it holds an event long-poll, not only a timer. A blocked
+its typed state, its name, and its last command. A blocked
 approval sits at the top of the page, so you answer it from a phone. A registered project's card also shows every goal
 folder under its `docs/goals/`: an `active` goal expanded with its title and
 slug, `round N of M`, its status, the next action, a link to the proposals

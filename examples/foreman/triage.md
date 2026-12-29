@@ -63,7 +63,7 @@ Do this before every `send_input` into a pane that runs an interactive agent.
 1. Spawn a session for the bug:
 {{agy}}   `spawn_session name="triage-<bug>" cwd="<repo>" labels={crew:"triage", task:"<bug>"} input="KITTERM_ROUND_GUARD=1 agy --model gemini-4-neon-high --mode auto\n"`
 {{gemini}}   `spawn_session name="triage-<bug>" cwd="<repo>" labels={crew:"triage", task:"<bug>"} input="KITTERM_ROUND_GUARD=1 gemini --model gemini-4-neon --skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml\n"`
-{{claude}}   `spawn_session name="triage-<bug>" cwd="<repo>" labels={crew:"triage", task:"<bug>"} input="claude --model claude-fable-5-2 --settings ~/.claude/skills/foreman-loop/crew-settings.json\n"`
+{{claude}}   `spawn_session name="triage-<bug>" cwd="<repo>" labels={crew:"triage", task:"<bug>"} input="claude --model 'claude-fable-5-2' --settings ~/.claude/skills/foreman-loop/crew-settings.json\n"`
 {{all}}
 2. Run "Read before you type", then send the triage prompt with `send_input`:
    the bug report, the repo, and the instruction to reproduce first.

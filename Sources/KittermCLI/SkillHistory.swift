@@ -86,19 +86,19 @@ enum SkillHistory {
     /// of each skill, and each support file, newest first.
     static let sinceVariants: [String: [String]] = [
         "foreman-loop/SKILL.md": [
-            "e008e3d71ae39995c0bc8c7115ddfb17be776a5953df5921a9f3e7ec42497bf6",  // agy
-            "4c9eaf888854ce51425cf41ecc1639885061a93218cabf2add35241ccabefa19",  // gemini
-            "7227b26f2930a17956f5432557fd4bdd5ce2a60a1cf92e191c572877df23b2a2",  // claude
+            "21967ac8bca4b04e580440d2fd267c15b39847c8f15694f9f47ee43f83cf0fee",  // agy
+            "ea84909ea6988c941af9a1bcf24f3f60d51e39b07ceab51d1f5600c7b0c2c866",  // gemini
+            "c11a033fddb7f147fadb7d64b834adfb8d53e9421156d78658a1d84a0c23dfdf",  // claude
         ],
         "review-crew/SKILL.md": [
             "3b6fb2133a070a4bd943160154c77c46fa92935cc4ab6f669f6e48c660a714e1",  // agy
             "d142d06db2e74c23535a408f7db92c667255114ae74d610a8fa663c26319ef90",  // gemini
-            "e566235b8a27a725894c9fa3385d66858e097e435654b72be88deb2d5d43297c",  // claude
+            "13ec1aacdfab4c00ad4128bc7be830e1938ca3f4c46f35cbcbd8173a867b9881",  // claude
         ],
         "triage/SKILL.md": [
             "8459e964dc2a544a99f4e6b144c0ef904b8cb71a2503734d25f31fd176eea319",  // agy
             "b6d5fb9357d1bbf212dcd6f9321af8b93d89c70afc14341cdb39111907fd278f",  // gemini
-            "a4b117da0d8481785511aa965eccd1a9f2a2ea1e4e03dc8b9fd979b9a62d9ab6",  // claude
+            "9af0ee4040794533d68a030a5546feaa5d81d7ab79f2563b2df123052a032f64",  // claude
         ],
         "foreman-loop/crew-settings.json": [
             "93fe2ce85b2a5bde474a77ddac1f4977bcea7ecd1bdd6df56f9672f8e2366f37"

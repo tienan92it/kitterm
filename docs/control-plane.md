@@ -117,9 +117,11 @@ This file holds the section `AGENTS.md` carried until 2026-11-10 (goal `lean-con
 - `ForemanCommand.isForeman` reads a session's labels: `crew:foreman` is a
   foreman. `crew:foreman-<anything>`, the label of a pane from before
   `foreman start`, is a foreman only when the session is no crew: it has no
-  `goal:` label, and its `task:` label is not the same slug. A chore's crew
-  carries `crew:<slug>` and `task:<slug>`, so the crew of the chore
-  `foreman-event-driven` is no foreman.
+  `goal:` label, no `pr:` label, and its `task:` label is not the same slug.
+  A chore's crew carries `crew:<slug>`, `pr:<N>` and `task:<slug>`, or the
+  item of `--task`, so the crew of the chore `foreman-event-driven` is no
+  foreman. `kitterm round open` refuses the slug `foreman`, because
+  `crew:foreman` always reads as a foreman.
 - `kitterm foreman catch-up [--scope <path>] [--json]` (`ForemanCommand.swift`)
   prints what a new foreman reads first, for the scope directory (`--scope`,
   else the cwd, as a real path) and nothing outside it: the predecessor (the
@@ -164,7 +166,8 @@ This file holds the section `AGENTS.md` carried until 2026-11-10 (goal `lean-con
   (`RoundCommand.swift`) does every step of a round before the crew's prompt,
   in this order:
   1. `daemon`: `GET /api/sessions`. A session that has not exited and
-     carries `crew:<slug>` refuses the round, and nothing changes.
+     carries `crew:<slug>` refuses the round, and nothing changes. The slug
+     `foreman` is refused before this step.
   2. `base`: the base branch by `KnowledgeBase.baseBranch` (`origin/HEAD`,
      else `main`, else `master`), then a fetch of it.
   3. `branch`: `goal/<slug>` (`chore/<slug>` with `--chore`), from the local
@@ -278,7 +281,9 @@ This file holds the section `AGENTS.md` carried until 2026-11-10 (goal `lean-con
   the install and `SkillVariantsTests`. The `gemini` variant starts a crew with
   `KITTERM_ROUND_GUARD=1 gemini --model <id> --skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml`,
   the `claude` variant with
-  `claude --model <id> --settings ~/.claude/skills/foreman-loop/crew-settings.json`.
+  `claude --model '<id>' --settings ~/.claude/skills/foreman-loop/crew-settings.json`.
+  The `claude` line quotes the id: zsh reads the `[1m]` of
+  `claude-opus-5-5[1m]` as a glob and fails with `no matches found`.
   The `agy` variant
   starts each Antigravity CLI crew with
   `KITTERM_ROUND_GUARD=1 agy --model <id> --mode auto`, so no session of the
@@ -300,7 +305,11 @@ This file holds the section `AGENTS.md` carried until 2026-11-10 (goal `lean-con
   With no flag it covers each of the three default directories that holds
   the `SKILL.md` of a kitterm skill, with the variant of that directory, and
   prints `no kitterm skill installed` when none does. With a flag it covers
-  the five files of that one directory. `SkillHistory` holds the SHA-256 of
+  the five files of that one directory. `--dir` with no `--agent` takes the
+  agent whose default directory it is. For any other directory, `check` and
+  `update` refuse with exit 2 and ask for `--agent`: a guessed agent would
+  read every file of another agent as `behind`, and `update` would rewrite
+  them. `skills install` keeps its default, `agy`. `SkillHistory` holds the SHA-256 of
   every text by installed path: the 49 source files of v0.19.0 to v0.56.0,
   then each rendered variant and each support file. `SkillHistoryTests`
   fails when a current text is absent. In a checkout with the release tags
@@ -313,13 +322,19 @@ This file holds the section `AGENTS.md` carried until 2026-11-10 (goal `lean-con
   symlink: a linked file, or a file in a linked skill directory, reads
   `edited`. A file that exists and cannot be read reads `edited` too, never
   `missing`, and `update` does not write it. It installs no missing skill. It writes a missing support file
-  only beside a `SKILL.md` that is current after the run.
+  only beside a `SKILL.md` that is current after the run. A write that
+  fails prints `failed <path>: <reason>`, and the run goes on with the next
+  file and the next directory. The command then exits 1 with the count of
+  failed writes.
 - `kitterm upgrade` runs `<prefix>/bin/kitterm skills update` after the
   installer ends, because the binary that runs the upgrade holds the old
   text. The step runs with or without a daemon, and when the staged version
-  already runs. It prints the lines except `unchanged`. A failure prints
-  `skills not updated: <reason>` and the upgrade goes on
-  (`SkillsUpgradeStep`). v0.56.0 and older have no such step, so the first
+  already runs. It prints the lines except `unchanged` and
+  `no kitterm skill installed`, so it stays quiet with nothing to update. A
+  failure prints `skills not updated: <reason>` after the lines of the files
+  that the run did handle, and the upgrade goes on (`SkillsUpgradeStep`).
+  When the staged version already runs, the last line says
+  `nothing changed` only if no skill file was written. v0.56.0 and older have no such step, so the first
   upgrade from one of them updates no skill.
 - `kitterm round guard [--check]` (`RoundGuard.swift`) is the dynamic tool
   guard for what a static prefix rule cannot match. It reads hook JSON on stdin

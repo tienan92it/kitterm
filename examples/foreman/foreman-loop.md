@@ -259,7 +259,7 @@ no goal file sits directly under `docs/goals/`.
    ```
    {{agy}}send_input session=<id> text="KITTERM_ROUND_GUARD=1 agy --model <id> --mode auto"
    {{gemini}}send_input session=<id> text="KITTERM_ROUND_GUARD=1 gemini --model <id> --skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml"
-   {{claude}}send_input session=<id> text="claude --model <id> --settings ~/.claude/skills/foreman-loop/crew-settings.json"
+   {{claude}}send_input session=<id> text="claude --model '<id>' --settings ~/.claude/skills/foreman-loop/crew-settings.json"
    {{all}}```
 
    Run "Read before you type".
@@ -287,7 +287,8 @@ no goal file sits directly under `docs/goals/`.
      `PLAN`, `PROGRESS` after each push, `BLOCKER` if one comes, `DONE`
      last — each starting `<KIND> <slug> r<n>: <one line>`; a session that
      dies at its last step still leaves its evidence. Each `post_note`
-     stays under 1900 bytes;
+     stays under 1900 bytes. When a decision needs a human, the crew posts
+     `BLOCKER`, then stops;
    - a session the crew spawns inside the round carries `crew:helper` with
      the round's `goal:` and `round:` labels, and the crew ends it.
 
@@ -330,10 +331,14 @@ no goal file sits directly under `docs/goals/`.
    record the gap, run "Read before you type", send one correction with
    `send_input`, and go back to step 4. When the cap of `LOOP.md`,
    "Budget", fails the round, write the lesson in the record for the next
-   round's prompt. `kitterm round close` archives the round's sessions, so
+   round's prompt.
+{{claude}}   `kitterm round close` archives the round's sessions, so
    run it only once the round needs no more correction: the bill exists only once
    `claude` exits, and archiving is what ends it.
-
+{{agy,gemini}}   Run `kitterm round close` only once the round needs no more
+   correction: it archives the round's sessions, and the bill exists only
+   once the agent exits.
+{{all}}
 7. **Reflect.** Answer one question in the record: what cost time that a
    rule or a check could prevent? Sort what you learned by the two scopes
    that the opening of `LOOP.md` names. Propose a change to `LOOP.md` in the record
@@ -402,7 +407,7 @@ kitterm foreman watch --session <id> [--session <id> ...] --since <cursor> --epo
 One `--session` per live crew in your scope — the round's own session, and
 any other goal's crew still running. Never name a `crew:helper` session
 ("Scan", step 4). Run it with
-{{claude,gemini}}`Bash(run_in_background)`{{agy}}`run_command` and `WaitMsBeforeAsync`{{all}}, so the command holds the wait, not your turn.
+{{claude}}`Bash(run_in_background)`{{gemini}}`run_shell_command` and `is_background`{{agy}}`run_command` and `WaitMsBeforeAsync`{{all}}, so the command holds the wait, not your turn.
 Start `cursor` at 0 with no `--epoch` the first run; after every run, carry
 the `next` and `epoch` it printed into the next one — your turn ends
 between runs, so keep the cursor in the pane's scratch note or your own

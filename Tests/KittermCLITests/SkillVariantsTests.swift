@@ -40,8 +40,9 @@ final class SkillVariantsTests: XCTestCase {
             ]
         ),
         .claude: Facts(
-            startPrefix: "claude --model ",
-            startSuffix: " --settings ~/.claude/skills/foreman-loop/crew-settings.json",
+            // Quoted: zsh reads the `[1m]` of `claude-opus-5-5[1m]` as a glob.
+            startPrefix: "claude --model '",
+            startSuffix: "' --settings ~/.claude/skills/foreman-loop/crew-settings.json",
             models: ["claude-fable-5-2", "claude-sonnet-5-5", "claude-opus-5-5[1m]", "claude-haiku-5-5"],
             own: [
                 "claude --model", "--settings", "crew-settings.json",
@@ -58,7 +59,7 @@ final class SkillVariantsTests: XCTestCase {
 
     /// Every model id in a text: a backticked word, or the word after `--model`.
     private static func modelIds(in text: String) throws -> Set<String> {
-        let pattern = #"`((?:gemini|claude)-[0-9a-z.\-]*[0-9][0-9a-z.\-]*(?:\[1m\])?)`|--model ((?:gemini|claude)-[^ "\\]+)"#
+        let pattern = #"`((?:gemini|claude)-[0-9a-z.\-]*[0-9][0-9a-z.\-]*(?:\[1m\])?)`|--model '?((?:gemini|claude)-[^ "\\']+)"#
         let matches = try NSRegularExpression(pattern: pattern)
             .matches(in: text, range: NSRange(text.startIndex..., in: text))
         return Set(matches.map { match in
@@ -160,13 +161,42 @@ final class SkillVariantsTests: XCTestCase {
         }
     }
 
+    /// Every typed `claude` start quotes the model id: zsh reads the `[1m]`
+    /// of `claude-opus-5-5[1m]` as a glob and fails with `no matches found`.
+    func testEveryClaudeStartQuotesTheModelId() throws {
+        for (name, text) in try Self.variants(.claude) {
+            let starts = try Self.typedStarts(in: text)
+            XCTAssertFalse(starts.isEmpty, name)
+            for start in starts {
+                XCTAssertNotNil(start.range(of: #"claude --model '[^' ]+' "#, options: .regularExpression), "\(name): \(start)")
+            }
+            XCTAssertNil(text.range(of: #"claude --model [^' ]"#, options: .regularExpression), "\(name) types a bare id")
+        }
+    }
+
+    /// The round prompt of every variant tells the crew to post `BLOCKER`
+    /// and stop when a decision needs a human, and "One round", step 6,
+    /// names `claude` in the variant of `claude` alone.
+    func testEveryVariantHoldsTheBlockerRuleAndItsOwnAgentInStepSix() throws {
+        for agent in SkillAgent.allCases {
+            let text = try ForemanSkills.render(ForemanSkills.foremanLoop, for: agent)
+                .split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+            XCTAssertTrue(
+                text.contains("When a decision needs a human, the crew posts `BLOCKER`, then stops;"), "\(agent)"
+            )
+            XCTAssertEqual(text.contains("the bill exists only once `claude` exits"), agent == .claude, "\(agent)")
+            XCTAssertEqual(text.contains("the bill exists only once the agent exits"), agent != .claude, "\(agent)")
+            XCTAssertTrue(text.contains("round needs no more correction"), "\(agent)")
+        }
+    }
+
     /// "Monitor" names the background tool of the foreman's own agent.
-    /// `Bash(run_in_background)` is the tool of Claude Code and of the Gemini
-    /// CLI text, so it is no agent's `own` fact; `agy` never names it.
+    /// `Bash(run_in_background)` is the tool of Claude Code alone: Gemini
+    /// CLI runs a shell command with `run_shell_command` and `is_background`.
     func testMonitorNamesTheAgentsOwnBackgroundTool() throws {
         let expected: [SkillAgent: String] = [
             .agy: "Run it with `run_command` and `WaitMsBeforeAsync`, so the command holds the wait",
-            .gemini: "Run it with `Bash(run_in_background)`, so the command holds the wait",
+            .gemini: "Run it with `run_shell_command` and `is_background`, so the command holds the wait",
             .claude: "Run it with `Bash(run_in_background)`, so the command holds the wait",
         ]
         for agent in SkillAgent.allCases {
@@ -174,8 +204,15 @@ final class SkillVariantsTests: XCTestCase {
                 .split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
             XCTAssertTrue(text.contains(try XCTUnwrap(expected[agent])), "\(agent)")
         }
-        for (name, text) in try Self.variants(.agy) {
-            XCTAssertFalse(text.contains("run_in_background"), "agy \(name) names a tool of another agent")
+        for agent in [SkillAgent.agy, .gemini] {
+            for (name, text) in try Self.variants(agent) {
+                XCTAssertFalse(text.contains("run_in_background"), "\(agent) \(name) names a tool of another agent")
+            }
+        }
+        for agent in [SkillAgent.agy, .claude] {
+            for (name, text) in try Self.variants(agent) {
+                XCTAssertFalse(text.contains("is_background"), "\(agent) \(name) names a tool of another agent")
+            }
         }
         // The claude trust step has no "if needed": the mark always moves.
         for (name, text) in try Self.variants(.claude) {
