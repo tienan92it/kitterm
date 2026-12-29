@@ -8,7 +8,7 @@
 
 ## Queue
 
-1. `agent-skills` (capability 1)
+1. `agent-skills` (capability 1), round 1, PR #226.
 2. `skills-check` (capability 2)
 3. `foreman-start` (capability 3)
 
