@@ -25,7 +25,10 @@ final class SkillVariantsTests: XCTestCase {
             startPrefix: "KITTERM_ROUND_GUARD=1 agy --model ",
             startSuffix: " --mode auto",
             models: ["gemini-4-neon-high", "gemini-4-hydrogen-medium", "gemini-4-neon-xhigh", "gemini-4-hydrogen-low"],
-            own: ["agy --model", "`agy`", "--mode auto", "trust this workspace", "Always Allow"]
+            own: [
+                "agy --model", "`agy`", "--mode auto", "trust this workspace", "Always Allow",
+                "`run_command`", "WaitMsBeforeAsync",
+            ]
         ),
         .gemini: Facts(
             startPrefix: "KITTERM_ROUND_GUARD=1 gemini --model ",
@@ -43,7 +46,8 @@ final class SkillVariantsTests: XCTestCase {
             own: [
                 "claude --model", "--settings", "crew-settings.json",
                 "Is this a project you created or one you trust?", "Do you want to proceed?",
-                "autoContinueAtUsageLimit",
+                "autoContinueAtUsageLimit", "ToolSearch", "move the mark to `Yes, I trust this folder`",
+                "confirm `❯` sits",
             ]
         ),
     ]
@@ -153,6 +157,29 @@ final class SkillVariantsTests: XCTestCase {
                 XCTAssertTrue(ids.isSubset(of: facts.models), "\(agent) \(name) names \(ids.subtracting(facts.models))")
                 XCTAssertFalse(ids.isEmpty, "\(agent) \(name) names a model")
             }
+        }
+    }
+
+    /// "Monitor" names the background tool of the foreman's own agent.
+    /// `Bash(run_in_background)` is the tool of Claude Code and of the Gemini
+    /// CLI text, so it is no agent's `own` fact; `agy` never names it.
+    func testMonitorNamesTheAgentsOwnBackgroundTool() throws {
+        let expected: [SkillAgent: String] = [
+            .agy: "Run it with `run_command` and `WaitMsBeforeAsync`, so the command holds the wait",
+            .gemini: "Run it with `Bash(run_in_background)`, so the command holds the wait",
+            .claude: "Run it with `Bash(run_in_background)`, so the command holds the wait",
+        ]
+        for agent in SkillAgent.allCases {
+            let text = try ForemanSkills.render(ForemanSkills.foremanLoop, for: agent)
+                .split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+            XCTAssertTrue(text.contains(try XCTUnwrap(expected[agent])), "\(agent)")
+        }
+        for (name, text) in try Self.variants(.agy) {
+            XCTAssertFalse(text.contains("run_in_background"), "agy \(name) names a tool of another agent")
+        }
+        // The claude trust step has no "if needed": the mark always moves.
+        for (name, text) in try Self.variants(.claude) {
+            XCTAssertFalse(text.contains("if needed"), "claude \(name)")
         }
     }
 

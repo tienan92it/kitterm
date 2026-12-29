@@ -161,8 +161,10 @@ enum ForemanSkills {
 
         ## Task list
 
-        Keep a task list beside the package when your agent provides task tools
-        (`TaskCreate`/`TaskUpdate`/`TaskList` or equivalent). `STATE.md` and the
+        {{claude}}Keep a Claude Code task list beside the package, with `TaskCreate`,
+        `TaskUpdate`, and `TaskList` (load them with `ToolSearch` when they sit
+        deferred).{{agy,gemini}}Keep a task list beside the package when your agent provides task tools
+        (`TaskCreate`/`TaskUpdate`/`TaskList` or equivalent).{{all}} `STATE.md` and the
         chore files stay the record; the task list is a view.
 
         - One task per open round or chore, subject `<project> / <slug> round
@@ -193,13 +195,16 @@ enum ForemanSkills {
         3. When the screen shows something else, do not type the message. Act on what
            the screen shows:
            {{claude}}- Trust dialog — "Is this a project you created or one you trust?" with
-             the options `No, exit` and `Yes, I trust this folder`.
+             the options `No, exit` and `Yes, I trust this folder`. When the cwd is
+             the repo the user named, move the mark to `Yes, I trust this folder`
+             with `send_input keys=["down"]`. Read the screen to confirm `❯` sits
+             on that option, then press Enter with `send_input keys=["enter"]`.
            {{agy}}- Trust dialog — "trust this workspace".
            {{gemini}}- Trust dialog — "Trust folder (<dir>)".
-           {{all}}  When the cwd is the repo the user named, move the mark to the trust option
+           {{agy,gemini}}  When the cwd is the repo the user named, move the mark to the trust option
              with `send_input keys=["down"]` if needed. Read the screen to confirm the
              mark sits on that option, then press Enter with `send_input keys=["enter"]`.
-             Any other cwd: stop and tell the user.
+           {{all}}  Any other cwd: stop and tell the user.
            {{claude}}- Permission dialog — "Do you want to proceed?" or a numbered choice with
              a `Yes` and a `No`.
            {{agy}}- Permission dialog — a tool confirmation: `Always Allow` or `Allow once`.
@@ -474,8 +479,7 @@ enum ForemanSkills {
 
         ### The model
 
-        Name the model when you start the crew, with {{agy}}`agy{{gemini}}`gemini{{claude}}`claude{{all}} --model <id>`. Pick
-        by the task, not by habit:
+        Name the model when you start the crew. Pick by the task, not by habit:
 
         | Task | Model | Why |
         |---|---|---|
@@ -501,9 +505,8 @@ enum ForemanSkills {
 
         One `--session` per live crew in your scope — the round's own session, and
         any other goal's crew still running. Never name a `crew:helper` session
-        ("Scan", step 4). Run it in the background (`run_command` with
-        `WaitMsBeforeAsync` or `Bash(run_in_background)`), so the command holds the
-        wait, not your turn.
+        ("Scan", step 4). Run it with
+        {{claude,gemini}}`Bash(run_in_background)`{{agy}}`run_command` and `WaitMsBeforeAsync`{{all}}, so the command holds the wait, not your turn.
         Start `cursor` at 0 with no `--epoch` the first run; after every run, carry
         the `next` and `epoch` it printed into the next one — your turn ends
         between runs, so keep the cursor in the pane's scratch note or your own
@@ -716,13 +719,16 @@ enum ForemanSkills {
         3. When the screen shows something else, do not type the message. Act on what
            the screen shows:
            {{claude}}- Trust dialog — "Is this a project you created or one you trust?" with
-             the options `No, exit` and `Yes, I trust this folder`.
+             the options `No, exit` and `Yes, I trust this folder`. When the cwd is
+             the repo the user named, move the mark to `Yes, I trust this folder`
+             with `send_input keys=["down"]`. Read the screen to confirm `❯` sits
+             on that option, then press Enter with `send_input keys=["enter"]`.
            {{agy}}- Trust dialog — "trust this workspace".
            {{gemini}}- Trust dialog — "Trust folder (<dir>)".
-           {{all}}  When the cwd is the repo the user named, move the mark to the trust option
+           {{agy,gemini}}  When the cwd is the repo the user named, move the mark to the trust option
              with `send_input keys=["down"]` if needed. Read the screen to confirm the
              mark sits on that option, then press Enter with `send_input keys=["enter"]`.
-             Any other cwd: stop and tell the user.
+           {{all}}  Any other cwd: stop and tell the user.
            {{claude}}- Permission dialog — "Do you want to proceed?" or a numbered choice with
              a `Yes` and a `No`.
            {{agy}}- Permission dialog — a tool confirmation: `Always Allow` or `Allow once`.
@@ -825,13 +831,16 @@ enum ForemanSkills {
         3. When the screen shows something else, do not type the message. Act on what
            the screen shows:
            {{claude}}- Trust dialog — "Is this a project you created or one you trust?" with
-             the options `No, exit` and `Yes, I trust this folder`.
+             the options `No, exit` and `Yes, I trust this folder`. When the cwd is
+             the repo the user named, move the mark to `Yes, I trust this folder`
+             with `send_input keys=["down"]`. Read the screen to confirm `❯` sits
+             on that option, then press Enter with `send_input keys=["enter"]`.
            {{agy}}- Trust dialog — "trust this workspace".
            {{gemini}}- Trust dialog — "Trust folder (<dir>)".
-           {{all}}  When the cwd is the repo the user named, move the mark to the trust option
+           {{agy,gemini}}  When the cwd is the repo the user named, move the mark to the trust option
              with `send_input keys=["down"]` if needed. Read the screen to confirm the
              mark sits on that option, then press Enter with `send_input keys=["enter"]`.
-             Any other cwd: stop and tell the user.
+           {{all}}  Any other cwd: stop and tell the user.
            {{claude}}- Permission dialog — "Do you want to proceed?" or a numbered choice with
              a `Yes` and a `No`.
            {{agy}}- Permission dialog — a tool confirmation: `Always Allow` or `Allow once`.

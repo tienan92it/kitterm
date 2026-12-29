@@ -237,6 +237,7 @@ This file holds the section `AGENTS.md` carried until 2026-11-10 (goal `lean-con
   `~/.gemini/config/skills` for Antigravity CLI; `--agent gemini` writes to
   `~/.gemini/skills`; `--agent claude` writes to `~/.claude/skills`), and
   prints one line per file: `wrote`, `updated`, or `unchanged`.
+  `kitterm skills list` prints each skill's name and description.
   Each file under `examples/foreman/*.md` is the one source of a skill, embedded
   byte for byte. The markers `{{agy}}`, `{{gemini}}`, `{{claude}}` and `{{all}}`
   bound the text of one agent; a marker can name several agents

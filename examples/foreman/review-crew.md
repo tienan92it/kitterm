@@ -26,13 +26,16 @@ Do this before every `send_input` into a pane that runs an interactive agent.
 3. When the screen shows something else, do not type the message. Act on what
    the screen shows:
    {{claude}}- Trust dialog — "Is this a project you created or one you trust?" with
-     the options `No, exit` and `Yes, I trust this folder`.
+     the options `No, exit` and `Yes, I trust this folder`. When the cwd is
+     the repo the user named, move the mark to `Yes, I trust this folder`
+     with `send_input keys=["down"]`. Read the screen to confirm `❯` sits
+     on that option, then press Enter with `send_input keys=["enter"]`.
    {{agy}}- Trust dialog — "trust this workspace".
    {{gemini}}- Trust dialog — "Trust folder (<dir>)".
-   {{all}}  When the cwd is the repo the user named, move the mark to the trust option
+   {{agy,gemini}}  When the cwd is the repo the user named, move the mark to the trust option
      with `send_input keys=["down"]` if needed. Read the screen to confirm the
      mark sits on that option, then press Enter with `send_input keys=["enter"]`.
-     Any other cwd: stop and tell the user.
+   {{all}}  Any other cwd: stop and tell the user.
    {{claude}}- Permission dialog — "Do you want to proceed?" or a numbered choice with
      a `Yes` and a `No`.
    {{agy}}- Permission dialog — a tool confirmation: `Always Allow` or `Allow once`.
