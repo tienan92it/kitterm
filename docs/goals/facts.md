@@ -14,7 +14,8 @@ decision moves to `docs/adr/`.
   no runner takes them: the conclusion is `cancelled`, no step ran, and
   `gh pr checks` shows `fail`. Read the job's annotations before you treat
   it as a red floor. It happened on `6d93359` and `942ed4b`, and the next
-  push got its runners (2026-12-29, `foreman-consistency` round 1).
+  push got its runners (2026-12-29, `foreman-consistency` round 1). On
+  `5b18e77` the `test` job needed two `gh run rerun <id> --failed` (round 2).
 - GitHub can cancel the `macos` job of the release workflow before a
   runner takes it ("The job was not acquired by Runner of type hosted
   even after multiple attempts"), and `publish` is then skipped. The tag
@@ -260,6 +261,17 @@ decision moves to `docs/adr/`.
 
 ## Crew pane
 
+- A running `claude` reads a changed `SKILL.md` when the skill is invoked
+  again, by `/name` and by the Skill tool. Measured on Claude Code 2.1.358
+  with one `claude -p --input-format stream-json` process and a scratch
+  project skill: turn 1 answered the old token, turn 2 the new one. Not
+  measured: the interactive pane, a skill under `~/.claude/skills`, `agy`,
+  `gemini` (2026-12-29, `foreman-consistency` round 2).
+- In auto mode, Claude Code 2.1.358 shows a permission dialog for a
+  `bash -c` script that runs `rm`, and the dialog says that it blocks the
+  request by itself after about 2 minutes. The crew then went on by itself.
+  Give a crew's scratch check as plain commands, with no `bash -c` and no
+  `rm` (2026-12-29, `foreman-consistency` round 2).
 - `screen_state` answers `trust-dialog` for a pane whose scrollback quotes
   "Yes, I trust this folder", here a `FOREMAN:` message that named the
   option, while the crew waited on its own job. Do not quote a dialog's
