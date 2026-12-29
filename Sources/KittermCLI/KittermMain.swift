@@ -393,7 +393,8 @@ enum KittermMain {
 
             round open does every step of a round before the crew's prompt.
             It refuses while a session that has not exited carries
-            crew:SLUG. It then takes the base branch (origin/HEAD, else main,
+            crew:SLUG, and it refuses the slug foreman, which names a
+            foreman's own pane. It then takes the base branch (origin/HEAD, else main,
             else master), the branch goal/SLUG (chore/SLUG with --chore) from
             origin/BASE, and the worktree ROOT/.claude/worktrees/SLUG. The
             round is the highest rounds/NNN.md of the goal folder plus one,
@@ -447,11 +448,14 @@ enum KittermMain {
             file: current, behind (a text an older kitterm wrote), edited or
             missing, then the path. With no --agent and no --dir it covers
             each of the three default directories that holds a kitterm skill.
+            --dir alone takes the agent whose default directory it is; for
+            any other directory check and update exit 2 and ask for --agent.
             skills update rewrites each behind file, leaves an edited file
             and names it, and installs no skill that is missing. A symlink,
             or a file that cannot be read, reads edited with the reason:
-            update never writes one. kitterm upgrade
-            runs the new build's skills update after the installer.
+            update never writes one. A write that fails prints failed, the
+            path and the reason; the run goes on and then exits 1. kitterm
+            upgrade runs the new build's skills update after the installer.
 
             Session profiles (~/.kitterm/profiles.json) name connect commands
             run at session start — open /?profile=<name> or use /sessions:
@@ -1298,7 +1302,7 @@ enum KittermMain {
 
         // Before any return below, so it also runs with no daemon and when the
         // staged version is the one that runs already.
-        SkillsUpgradeStep.run(
+        let skillsWritten = SkillsUpgradeStep.run(
             binary: prefix.appendingPathComponent("bin/kitterm"),
             out: { print($0) }, err: { writeError($0 + "\n") }
         )
@@ -1309,7 +1313,7 @@ enum KittermMain {
             return
         }
         if runningBefore == staged {
-            print("kitterm \(staged) is already the newest release — nothing changed")
+            print(SkillsUpgradeStep.alreadyNewest(version: staged, skillsWritten: skillsWritten))
             return
         }
 

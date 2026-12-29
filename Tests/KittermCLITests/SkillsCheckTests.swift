@@ -137,8 +137,77 @@ final class SkillsCheckTests: XCTestCase {
         try run(["install", "--dir", other.path])
         try Data("# mine\n".utf8).write(to: other.appendingPathComponent("triage/SKILL.md"))
         XCTAssertEqual(
-            try run(["check", "--dir", other.path])[2],
+            try run(["check", "--agent", "agy", "--dir", other.path])[2],
             "edited \(other.path)/triage/SKILL.md (kitterm skills install --agent agy --dir \(other.path) overwrites the edits)"
+        )
+    }
+
+    /// `--dir` with no `--agent`: the default directory of an agent takes
+    /// that agent, so `update` never rewrites the skills of `claude` as
+    /// `agy`. Any other directory is refused before a file is read.
+    func testDirWithNoAgentTakesTheAgentOfADefaultDirectoryAndRefusesAnyOther() throws {
+        try run(["install", "--agent", "claude"])
+        let all = try paths(.claude)
+        let before = try snapshot()
+        for directory in [directory(.claude).path, directory(.claude).path + "/", directory(.claude).path + "/triage/.."] {
+            XCTAssertEqual(try run(["check", "--dir", directory]).map { $0.prefix(8) }, Array(repeating: "current ", count: 5))
+            XCTAssertEqual(try run(["update", "--dir", directory]), all.map { "unchanged \($0)" })
+        }
+        XCTAssertEqual(try snapshot(), before, "update rewrote the skills of claude")
+
+        let other = home.appendingPathComponent("other", isDirectory: true)
+        try run(["install", "--agent", "claude", "--dir", other.path])
+        let untouched = try snapshot()
+        for command in ["check", "update"] {
+            XCTAssertThrowsError(try run([command, "--dir", other.path])) { error in
+                guard case CLIError.unknownOption(let text) = error else { return XCTFail("\(error)") }
+                XCTAssertTrue(text.contains("--dir \(other.path) is not the default skills directory of an agent"), text)
+                XCTAssertTrue(text.contains("add --agent agy|gemini|claude"), text)
+            }
+        }
+        XCTAssertEqual(try snapshot(), untouched)
+        // `install` keeps its default: `--dir` alone writes the `agy` variant.
+        let fresh = home.appendingPathComponent("fresh", isDirectory: true)
+        try run(["install", "--dir", fresh.path])
+        XCTAssertEqual(try run(["check", "--agent", "agy", "--dir", fresh.path]).map { $0.prefix(8) },
+                       Array(repeating: "current ", count: 5))
+    }
+
+    /// One write that fails does not stop `update`: the file is named with
+    /// the reason, the later files and directories are still updated, and
+    /// the command fails at the end.
+    func testAFailedWriteIsNamedAndTheRunGoesOn() throws {
+        try run(["install", "--agent", "agy"])
+        try run(["install", "--agent", "claude"])
+        // The `gemini` variant stands in for the text of an older release.
+        let old = try ForemanSkills.render(ForemanSkills.foremanLoop, for: .gemini)
+        let oldTriage = try ForemanSkills.render(ForemanSkills.triage, for: .gemini)
+        try Data(old.utf8).write(to: file(.agy, "foreman-loop/SKILL.md"))
+        try Data(oldTriage.utf8).write(to: file(.agy, "triage/SKILL.md"))
+        try Data(old.utf8).write(to: file(.claude, "foreman-loop/SKILL.md"))
+        // An atomic write needs to create a file beside the target.
+        let locked = file(.agy, "foreman-loop")
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: locked.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked.path) }
+
+        var lines: [String] = []
+        XCTAssertThrowsError(try SkillsCommand.run(["update"], defaults: defaults) { lines.append($0) }) { error in
+            XCTAssertEqual(
+                error.localizedDescription,
+                "skills update failed: 1 of the files could not be written; each `failed` line gives the path and the reason"
+            )
+        }
+        let agy = try paths(.agy)
+        let claude = try paths(.claude)
+        XCTAssertEqual(lines.count, 10, "\(lines)")
+        XCTAssertTrue(lines[0].hasPrefix("failed \(agy[0]): "), lines[0])
+        XCTAssertGreaterThan(lines[0].count, "failed \(agy[0]): ".count, "the reason is there")
+        XCTAssertEqual(lines[2], "updated \(agy[2])")
+        XCTAssertEqual(lines[5], "updated \(claude[0])")
+        XCTAssertEqual(try Data(contentsOf: file(.agy, "foreman-loop/SKILL.md")), Data(old.utf8))
+        XCTAssertEqual(
+            try String(contentsOf: file(.claude, "foreman-loop/SKILL.md"), encoding: .utf8),
+            try ForemanSkills.render(ForemanSkills.foremanLoop, for: .claude)
         )
     }
 

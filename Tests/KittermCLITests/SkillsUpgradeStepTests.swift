@@ -26,11 +26,11 @@ final class SkillsUpgradeStepTests: XCTestCase {
         return file
     }
 
-    private func run(_ binary: URL) -> (out: [String], err: [String]) {
+    private func run(_ binary: URL) -> (out: [String], err: [String], wrote: Bool) {
         var out: [String] = []
         var err: [String] = []
-        SkillsUpgradeStep.run(binary: binary, out: { out.append($0) }, err: { err.append($0) })
-        return (out, err)
+        let wrote = SkillsUpgradeStep.run(binary: binary, out: { out.append($0) }, err: { err.append($0) })
+        return (out, err, wrote)
     }
 
     /// The new binary gets `skills update`, and its lines reach the user,
@@ -53,17 +53,58 @@ final class SkillsUpgradeStepTests: XCTestCase {
             ]
         )
         XCTAssertEqual(result.err, [])
+        XCTAssertTrue(result.wrote)
     }
 
     /// A failed update prints its reason and returns: the step cannot throw,
-    /// so it cannot fail the upgrade.
-    func testAFailedUpdatePrintsItsReason() throws {
-        let fake = try binary("echo 'updated /s/a'; echo 'error: disk full' >&2; exit 3")
+    /// so it cannot fail the upgrade. The files that the run did update are
+    /// still named, and the failed file is in the reason.
+    func testAFailedUpdatePrintsItsReasonAndTheUpdatedLines() throws {
+        let fake = try binary("""
+            echo 'failed /s/foreman-loop/SKILL.md: no permission'
+            echo 'updated /s/triage/SKILL.md'
+            echo 'unchanged /s/review-crew/SKILL.md'
+            echo 'error: skills update failed: 1 of the files could not be written' >&2
+            exit 1
+            """)
         let result = run(fake)
-        XCTAssertEqual(result.out, [], "a failed run relays nothing as done")
+        XCTAssertEqual(result.out, ["updated /s/triage/SKILL.md"])
         XCTAssertEqual(result.err.count, 1)
-        XCTAssertTrue(result.err[0].hasPrefix("skills not updated: `\(fake.path) skills update` exited 3: "), result.err[0])
-        XCTAssertTrue(result.err[0].contains("error: disk full"), result.err[0])
+        XCTAssertTrue(result.err[0].hasPrefix("skills not updated: `\(fake.path) skills update` exited 1: "), result.err[0])
+        XCTAssertTrue(result.err[0].contains("failed /s/foreman-loop/SKILL.md: no permission"), result.err[0])
+        XCTAssertTrue(result.err[0].contains("error: skills update failed"), result.err[0])
+        XCTAssertFalse(result.err[0].contains("unchanged"), result.err[0])
+        XCTAssertTrue(result.wrote)
+    }
+
+    /// With no skill installed, and with nothing to update, the step prints
+    /// nothing and reports that it wrote nothing.
+    func testTheStepStaysQuietWithNoSkillAndWithNothingToUpdate() throws {
+        for script in ["echo 'no kitterm skill installed'", "echo 'unchanged /s/triage/SKILL.md'", "true"] {
+            let result = run(try binary(script))
+            XCTAssertEqual(result.out, [], script)
+            XCTAssertEqual(result.err, [], script)
+            XCTAssertFalse(result.wrote, script)
+        }
+        // An edited file is named, and it is no write.
+        let edited = run(try binary("echo 'edited /s/triage/SKILL.md (x overwrites the edits)'"))
+        XCTAssertEqual(edited.out.count, 1)
+        XCTAssertFalse(edited.wrote)
+        // The real command prints the line that the step drops.
+        var lines: [String] = []
+        try SkillsCommand.run(["update"], defaults: [(.agy, dir.appendingPathComponent("none").path)]) { lines.append($0) }
+        XCTAssertEqual(lines, [SkillsUpgradeStep.nothingInstalled])
+    }
+
+    /// `kitterm upgrade` says `nothing changed` only when no skill was written.
+    func testTheUpgradeLineSaysNothingChangedOnlyWhenNoSkillWasWritten() {
+        XCTAssertEqual(
+            SkillsUpgradeStep.alreadyNewest(version: "v1.2.3", skillsWritten: false),
+            "kitterm v1.2.3 is already the newest release — nothing changed"
+        )
+        let line = SkillsUpgradeStep.alreadyNewest(version: "v1.2.3", skillsWritten: true)
+        XCTAssertFalse(line.contains("nothing changed"), line)
+        XCTAssertTrue(line.contains("v1.2.3") && line.contains("skills"), line)
     }
 
     /// A build with no `skills update`, or no binary at all, is a reason too.

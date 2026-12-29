@@ -7,7 +7,10 @@ import Foundation
 /// the `foreman-loop` skill. `--agent` selects the variant of the skill text
 /// as well as the directory: each variant starts its own agent. `check`
 /// names the state of each installed file and writes nothing; `update`
-/// rewrites the files that are `behind` (`SkillHistory`).
+/// rewrites the files that are `behind` (`SkillHistory`). For those two,
+/// `--dir` with no `--agent` takes the agent whose default directory it is,
+/// and any other directory is refused: a guessed agent would name every
+/// file of another agent `behind`, and `update` would rewrite them.
 enum SkillsCommand {
     static let usage =
         "usage: kitterm skills install|check|update [--agent agy|gemini|claude] [--dir <path>] | list"
@@ -62,17 +65,34 @@ enum SkillsCommand {
                 // No flag: every default directory that holds a kitterm skill.
                 targets = defaults.filter { holdsSkill($0.directory) }.map { ($0.directory, $0.agent) }
                 if targets.isEmpty { out("no kitterm skill installed") }
+            } else if let typed = options.directory, options.agent == nil {
+                let directory = resolved(typed)
+                guard let owner = defaults.first(where: { samePath($0.directory, directory) }) else {
+                    throw CLIError.unknownOption("""
+                        kitterm skills \(array[0]): --dir \(typed) is not the default skills directory of an agent; \
+                        add --agent agy|gemini|claude to name the variant it holds
+                        \(usage)
+                        """)
+                }
+                targets = [(owner.directory, owner.agent)]
             } else {
                 targets = [try target(Array(array.dropFirst()), defaults: defaults)]
             }
+            var failed = 0
             for target in targets {
                 let hint = installCommand(directory: target.directory, agent: target.agent, defaults: defaults)
                 let files = try inspect(directory: target.directory, agent: target.agent, known: known)
                 if array.first == "check" {
                     files.forEach { out(line($0, hint: hint)) }
                 } else {
-                    try update(files, hint: hint, out: out)
+                    failed += update(files, hint: hint, out: out)
                 }
+            }
+            if failed > 0 {
+                throw CLIError.serviceFailed(
+                    action: "skills update",
+                    detail: "\(failed) of the files could not be written; each `failed` line gives the path and the reason"
+                )
             }
         case "list":
             guard array.count == 1 else { throw CLIError.usage(usage) }
@@ -97,11 +117,20 @@ enum SkillsCommand {
             }
             return (found.directory, agent)
         }
-        if directory == "~" || directory.hasPrefix("~/") {
-            return (NSHomeDirectory() + directory.dropFirst(), agent)
-        }
-        if directory.hasPrefix("/") { return (directory, agent) }
-        return (FileManager.default.currentDirectoryPath + "/" + directory, agent)
+        return (resolved(directory), agent)
+    }
+
+    /// A `--dir` value as an absolute path.
+    private static func resolved(_ directory: String) -> String {
+        if directory == "~" || directory.hasPrefix("~/") { return NSHomeDirectory() + directory.dropFirst() }
+        if directory.hasPrefix("/") { return directory }
+        return FileManager.default.currentDirectoryPath + "/" + directory
+    }
+
+    /// Do two paths name one directory? `.` and `..` parts and a final `/`
+    /// do not count.
+    private static func samePath(_ a: String, _ b: String) -> Bool {
+        URL(fileURLWithPath: a).standardizedFileURL.path == URL(fileURLWithPath: b).standardizedFileURL.path
     }
 
     /// The two flags as typed: nil for a flag that is absent.
@@ -245,9 +274,23 @@ enum SkillsCommand {
     /// prints `unchanged`, and an `edited` file its `check` line. A missing
     /// support file is written (`wrote`) when the `SKILL.md` of its skill is
     /// current after this run; a missing skill stays `missing`, so `update`
-    /// installs no skill.
-    private static func update(_ files: [InstalledFile], hint: String, out: (String) -> Void) throws {
+    /// installs no skill. A write that fails prints `failed <path>: <reason>`
+    /// and the run goes on with the next file; the answer is the count of
+    /// failed writes.
+    private static func update(_ files: [InstalledFile], hint: String, out: (String) -> Void) -> Int {
         var currentSkills: Set<String> = []
+        var failed = 0
+        func write(_ file: InstalledFile, verb: String) -> Bool {
+            do {
+                try Data(file.contents.utf8).write(to: file.file, options: .atomic)
+                out("\(verb) \(file.file.path)")
+                return true
+            } catch {
+                out("failed \(file.file.path): \(error.localizedDescription)")
+                failed += 1
+                return false
+            }
+        }
         for file in files {
             let skill = String(file.path.prefix { $0 != "/" })
             let isSkill = file.path.hasSuffix("/SKILL.md")
@@ -256,16 +299,14 @@ enum SkillsCommand {
                 if isSkill { currentSkills.insert(skill) }
                 out("unchanged \(file.file.path)")
             case .behind:
-                try Data(file.contents.utf8).write(to: file.file, options: .atomic)
-                if isSkill { currentSkills.insert(skill) }
-                out("updated \(file.file.path)")
+                if write(file, verb: "updated"), isSkill { currentSkills.insert(skill) }
             case .missing where !isSkill && currentSkills.contains(skill):
-                try Data(file.contents.utf8).write(to: file.file, options: .atomic)
-                out("wrote \(file.file.path)")
+                _ = write(file, verb: "wrote")
             case .edited, .missing:
                 out(line(file, hint: hint))
             }
         }
+        return failed
     }
 
     /// One line per skill: the name and the description from its frontmatter.

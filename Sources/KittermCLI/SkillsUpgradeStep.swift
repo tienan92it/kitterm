@@ -5,9 +5,18 @@ import Foundation
 /// skill text. A failure prints its reason and returns, so a skill never
 /// fails an upgrade.
 enum SkillsUpgradeStep {
+    /// The line of `skills update` when no default directory holds a skill.
+    static let nothingInstalled = "no kitterm skill installed"
+    /// The first word of a line that names a file `skills update` handled.
+    private static let fileVerbs = ["updated ", "wrote ", "edited ", "missing "]
+
     /// Run `<binary> skills update`. Each line it prints goes to `out`,
-    /// except `unchanged`, so an upgrade with nothing to update stays quiet.
-    static func run(binary: URL, out: (String) -> Void, err: (String) -> Void) {
+    /// except `unchanged` and `nothingInstalled`, so an upgrade with nothing
+    /// to update stays quiet. After a failed run the lines of the files it
+    /// handled still go to `out`, and the rest is the reason on `err`. The
+    /// answer is true when the run wrote a skill file.
+    @discardableResult
+    static func run(binary: URL, out: (String) -> Void, err: (String) -> Void) -> Bool {
         let process = Process()
         process.executableURL = binary
         process.arguments = ["skills", "update"]
@@ -19,19 +28,32 @@ enum SkillsUpgradeStep {
             try process.run()
         } catch {
             err("skills not updated: \(binary.path): \(error.localizedDescription)")
-            return
+            return false
         }
         // Read before waiting: a full pipe buffer would deadlock the child.
         let output = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         process.waitUntilExit()
+        let lines = output.split(separator: "\n").map(String.init)
+            .filter { !$0.hasPrefix("unchanged ") && $0 != nothingInstalled }
+        let wrote = lines.contains { $0.hasPrefix("updated ") || $0.hasPrefix("wrote ") }
         guard process.terminationStatus == 0 else {
-            let reason = output.isEmpty ? "no output" : output
+            let handled = lines.filter { line in fileVerbs.contains { line.hasPrefix($0) } }
+            handled.forEach(out)
+            let rest = lines.filter { !handled.contains($0) }
+            let reason = rest.isEmpty ? "no output" : rest.joined(separator: "\n")
             err("skills not updated: `\(binary.path) skills update` exited \(process.terminationStatus): \(reason)")
-            return
+            return wrote
         }
-        for line in output.split(separator: "\n") where !line.hasPrefix("unchanged ") {
-            out(String(line))
-        }
+        lines.forEach(out)
+        return wrote
+    }
+
+    /// What `kitterm upgrade` prints when the staged version already runs.
+    /// It says `nothing changed` only when no skill file was written.
+    static func alreadyNewest(version: String, skillsWritten: Bool) -> String {
+        skillsWritten
+            ? "kitterm \(version) is already the newest release; the skills above were updated"
+            : "kitterm \(version) is already the newest release — nothing changed"
     }
 }
