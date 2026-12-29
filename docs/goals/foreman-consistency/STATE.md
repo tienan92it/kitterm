@@ -1,14 +1,14 @@
 # STATE: foreman-consistency
 
-- Status: active
-- Round: 2 of 3 in this budget (first budget)
-- Rounds total: 2
-- Last floor: green (2026-12-29, round 2 after: swift test, PR CI on 5b18e77)
+- Status: done
+- Round: 3 of 3 in this budget (first budget)
+- Rounds total: 3
+- Last floor: green (2026-12-29, round 3 after: swift test, PR CI on b568f87)
 - Updated: 2026-12-29
 
 ## Queue
 
-3. `foreman-start` (capability 3), round 3, PR #226.
+None.
 
 ## Failures
 
@@ -22,8 +22,9 @@ None. 2026-12-29: the human approved `goal.md` and `plan.md` (PR #226).
 
 - `agent-skills`, round 1, `3df124f`, PR #226. See `rounds/001.md`.
 - `skills-check`, round 2, `5b18e77`, PR #226. See `rounds/002.md`.
+- `foreman-start`, round 3, `b568f87`, PR #226. See `rounds/003.md`.
 
 ## Next action
 
-Round 3: `foreman-start` from `plan.md` row 3; proof: completion conditions 6
-and 7. It is the last round; the review before `gh pr ready` follows it.
+None. The goal is done. The human merges PR #226. After the release, run
+`kitterm skills update` once by hand: v0.56.0 has no such step in its upgrade.
