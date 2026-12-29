@@ -142,9 +142,15 @@ Do this once, before "Scan".
 
 ## Upkeep
 
-Do this at start, and again whenever `kitterm skills install` changes this
-skill.
+Do this at start.
 
+Run `kitterm skills check` now and again before each round. On `behind`,
+tell the human to run `kitterm skills update`. On `edited`, name the file
+and tell the human that `kitterm skills install --agent <agent>` overwrites
+the edits. After either command,
+{{claude}}invoke this skill again: Claude Code then reads the new text.
+{{agy,gemini}}the human starts you again.
+{{all}}
 Run `kitterm round guard --check`. Any answer but `kitterm round guard:
 ready` means the crew hook cannot run and refuses every `Bash` call of a
 crew: tell the human before you open a round.
@@ -202,7 +208,6 @@ A goal is runnable when all five hold:
 - no open round's queue item or `plan.md` row names a file that this
   goal's head item or its row names.
 
-Keep to the caps of `LOOP.md`, "Budget".
 When more than one goal is runnable, start the one with the oldest
 `Updated` date first. Then run "One round" for it.
 
@@ -232,9 +237,8 @@ no goal file sits directly under `docs/goals/`.
    Create its task ("Task list"), `activeForm` "Running round <n> of
    <slug>", status `in_progress`.
 
-   The shell sits at its prompt. Check whether the world already proved the
-   base sha before you run the floor (`LOOP.md`, "The floor", names the two
-   runs that prove it). Either green skips the floor; write which run you
+   The shell sits at its prompt. Before the floor, look for the two
+   runs of `LOOP.md`, "The floor". Either green skips the floor; write which run you
    relied on in the round record's `Floor` "before" line. Neither green:
    run the floor from `plan.md` in that shell, one check per call:
 
@@ -284,9 +288,7 @@ no goal file sits directly under `docs/goals/`.
      dies at its last step still leaves its evidence. Each `post_note`
      stays under 1900 bytes;
    - a session the crew spawns inside the round carries `crew:helper` with
-     the round's `goal:` and `round:` labels, and the crew ends it;
-   - when a decision needs a human, post a `BLOCKER` note and stop
-     ("Crew notes").
+     the round's `goal:` and `round:` labels, and the crew ends it.
 
    Then run step 5 of "Read before you type" and confirm the prompt sits
    above the box. From here on "Monitor" applies.
@@ -368,8 +370,7 @@ context: a subagent, or one session of the `review-crew` skill, that gets
 issues, tries to refute each one, and reports only the survivors. Send a
 survivor to the crew as a correction, or to the human as a note. The
 review does not replace the human's read: reported recall is 29 to 57
-percent. In `one-rule-one-place` round 1, one reviewer found in 3 minutes
-three inconsistencies that 1,442 green tests missed.
+percent.
 
 ### The model
 
@@ -580,4 +581,4 @@ r<n>: <one line>` (a chore writes `<KIND> <slug>: <one line>`), and
 Relay the first line of every note to the human word for word, as it
 arrives. A crew that posts only
 `DONE` has still done the round; note the missing `PLAN` in the record's
-reflection, because the plan is what catches a wrong charter early.
+reflection.
