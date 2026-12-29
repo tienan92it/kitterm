@@ -10,6 +10,11 @@ decision moves to `docs/adr/`.
 
 ## Toolchain
 
+- GitHub also cancels the `macos-15` jobs of `ci.yml` after 15 minutes when
+  no runner takes them: the conclusion is `cancelled`, no step ran, and
+  `gh pr checks` shows `fail`. Read the job's annotations before you treat
+  it as a red floor. It happened on `6d93359` and `942ed4b`, and the next
+  push got its runners (2026-12-29, `foreman-consistency` round 1).
 - GitHub can cancel the `macos` job of the release workflow before a
   runner takes it ("The job was not acquired by Runner of type hosted
   even after multiple attempts"), and `publish` is then skipped. The tag
@@ -255,6 +260,12 @@ decision moves to `docs/adr/`.
 
 ## Crew pane
 
+- `screen_state` answers `trust-dialog` for a pane whose scrollback quotes
+  "Yes, I trust this folder", here a `FOREMAN:` message that named the
+  option, while the crew waited on its own job. Do not quote a dialog's
+  option text in a message to a crew, and read the screen before you act
+  on that answer (2026-12-29, `foreman-consistency` round 1, Claude Code
+  2.1.358).
 - On Claude Code 2.1.330 the `Stop` hook payload carries
   `background_tasks`, one entry per running job (`type` `shell` or
   `monitor`, `status` `running`), and an empty list on the `Stop` after
