@@ -319,17 +319,18 @@ under that goal's sub-header with its round; a label no folder carries reads
 
 ## Example skills
 
-`examples/foreman/` holds reference foreman skills (defaulting to Gemini CLI
-with Gemini Neon; Claude Code remains supported):
+`examples/foreman/` holds the sources of three foreman skills:
 
 - `foreman-loop.md` — the standing foreman: the procedure of the goal loop.
 - `review-crew.md` — spawn a review session per dimension, collect the notes.
 - `triage.md` — reproduce a bug in its own session, confirm the root cause.
 
-`kitterm skills install` writes each of them to `~/.gemini/skills/<name>/SKILL.md`
-(pass `--agent claude` for `~/.claude/skills`, or `--dir <path>` for any
-directory), plus `crew-policy.toml` (Gemini CLI `--policy`) and
-`crew-settings.json` (Claude Code `--settings`) beside `foreman-loop`
-(`docs/control-plane.md`). It prints one line per file: `wrote`, `updated`, or
-`unchanged`. `kitterm skills list` prints the names and descriptions. The binary
-embeds the files, so the installed skills match the release that installed them.
+A source is not a usable skill. The markers `{{agy}}`, `{{gemini}}`,
+`{{claude}}` and `{{all}}` bound the text of one agent.
+`kitterm skills install [--agent agy|gemini|claude]` writes the usable
+skill: the variant that starts that agent, as `<dir>/<name>/SKILL.md`. The
+default is `agy`, in `~/.gemini/config/skills`; `gemini` writes to
+`~/.gemini/skills`, `claude` to `~/.claude/skills`, and `--dir <path>` to
+any directory. `crew-policy.toml` and `crew-settings.json` go beside
+`foreman-loop` (`docs/control-plane.md`). `kitterm skills list` prints the
+names and descriptions.

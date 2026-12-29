@@ -4,7 +4,8 @@ import Foundation
 /// `examples/foreman/`, embedded in the binary as `ForemanSkills`, written
 /// where Antigravity CLI (default), Gemini CLI, or Claude Code reads a skill:
 /// `<dir>/<name>/SKILL.md`, with the crew policy and settings files beside
-/// the `foreman-loop` skill.
+/// the `foreman-loop` skill. `--agent` selects the variant of the skill text
+/// as well as the directory: each variant starts its own agent.
 enum SkillsCommand {
     static let usage = "usage: kitterm skills install [--agent agy|gemini|claude] [--dir <path>] | list"
 
@@ -38,7 +39,8 @@ enum SkillsCommand {
         let array = Array(args)
         switch array.first {
         case "install":
-            try install(directory: try directory(Array(array.dropFirst())), out: out)
+            let target = try target(Array(array.dropFirst()))
+            try install(directory: target.directory, agent: target.agent, out: out)
         case "list":
             guard array.count == 1 else { throw CLIError.usage(usage) }
             list(out: out)
@@ -47,11 +49,13 @@ enum SkillsCommand {
         }
     }
 
-    /// Parse `[--agent agy|gemini|claude] [--dir <path>]`. A relative path is
-    /// taken from the cwd; a leading `~` is the home directory.
-    private static func directory(_ args: [String]) throws -> String {
+    /// Parse `[--agent agy|gemini|claude] [--dir <path>]`. The agent, `agy`
+    /// when absent, selects the variant; without `--dir` it also selects the
+    /// directory. A relative path is taken from the cwd; a leading `~` is the
+    /// home directory.
+    private static func target(_ args: [String]) throws -> (directory: String, agent: SkillAgent) {
         var directory: String?
-        var agent: String?
+        var agentName: String?
         var index = 0
         while index < args.count {
             let arg = args[index]
@@ -65,44 +69,42 @@ enum SkillsCommand {
                 directory = String(arg.dropFirst("--dir=".count))
             case "--agent":
                 guard index + 1 < args.count else { throw CLIError.usage("--agent needs a value") }
-                agent = args[index + 1]
+                agentName = args[index + 1]
                 index += 2
                 continue
             case _ where arg.hasPrefix("--agent="):
-                agent = String(arg.dropFirst("--agent=".count))
+                agentName = String(arg.dropFirst("--agent=".count))
             default:
                 throw CLIError.usage("unknown option \(arg)\n\(usage)")
             }
             index += 1
         }
+        guard let agent = SkillAgent(rawValue: agentName ?? SkillAgent.agy.rawValue) else {
+            throw CLIError.usage("unknown agent \(agentName ?? ""); expected agy, gemini, or claude\n\(usage)")
+        }
         if let directory {
             guard !directory.isEmpty else { throw CLIError.usage("--dir needs a value") }
             if directory == "~" || directory.hasPrefix("~/") {
-                return NSHomeDirectory() + directory.dropFirst()
+                return (NSHomeDirectory() + directory.dropFirst(), agent)
             }
-            if directory.hasPrefix("/") { return directory }
-            return FileManager.default.currentDirectoryPath + "/" + directory
+            if directory.hasPrefix("/") { return (directory, agent) }
+            return (FileManager.default.currentDirectoryPath + "/" + directory, agent)
         }
         switch agent {
-        case nil, "agy":
-            return agyDefaultDirectory
-        case "gemini":
-            return geminiDefaultDirectory
-        case "claude":
-            return claudeDefaultDirectory
-        case let other?:
-            throw CLIError.usage("unknown agent \(other); expected agy, gemini, or claude\n\(usage)")
+        case .agy: return (agyDefaultDirectory, agent)
+        case .gemini: return (geminiDefaultDirectory, agent)
+        case .claude: return (claudeDefaultDirectory, agent)
         }
     }
 
-    /// Write every skill to `<dir>/<name>/SKILL.md`, and each support file
+    /// Write the variant of every skill for `agent` to `<dir>/<name>/SKILL.md`, and each support file
     /// (`foreman-loop/crew-settings.json`) to its path under `<dir>`. Print
     /// one line per file: `wrote` for a new file, `updated` for a file whose
     /// bytes differed, `unchanged` for a file that already matched. An
     /// unchanged file is not rewritten, so its mtime stays.
-    static func install(directory: String, out: (String) -> Void) throws {
+    static func install(directory: String, agent: SkillAgent = .agy, out: (String) -> Void) throws {
         let root = URL(fileURLWithPath: directory, isDirectory: true)
-        for (path, contents) in ForemanSkills.installed {
+        for (path, contents) in try ForemanSkills.installed(for: agent) {
             let file = root.appendingPathComponent(path)
             let folder = file.deletingLastPathComponent()
             let bytes = Data(contents.utf8)

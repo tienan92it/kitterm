@@ -69,38 +69,62 @@ final class CrewSettingsTests: XCTestCase {
         XCTAssertEqual(commands, [["type": "command", "command": "kitterm round guard || exit 2"]])
     }
 
-    /// Every session the three skills start runs `agy` with `KITTERM_ROUND_GUARD=1`
-    /// and `--mode auto`, and each start in prose points at step 2 of "One round",
-    /// which does.
+    /// The guard each agent's start carries: `agy` runs with
+    /// `KITTERM_ROUND_GUARD=1` and `--mode auto`, `gemini` with
+    /// `KITTERM_ROUND_GUARD=1` and the crew policy, `claude` with the crew
+    /// settings file.
+    private static let guards: [SkillAgent: (prefix: String, flag: String)] = [
+        .agy: ("KITTERM_ROUND_GUARD=1 agy", "--mode auto"),
+        .gemini: ("KITTERM_ROUND_GUARD=1 gemini", "--skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml"),
+        .claude: ("claude", "--settings ~/.claude/skills/foreman-loop/crew-settings.json"),
+    ]
+
+    /// Every session the three skills start runs the variant's own agent with
+    /// that agent's guard, and each start in prose points at step 2 of
+    /// "One round", which does.
+    // Chartered (foreman-consistency r1, goal.md "Charter": "each variant
+    // starts its own agent with that agent's guard"). Old: the three sources
+    // each held one typed `KITTERM_ROUND_GUARD=1 agy ... --mode auto`, and
+    // every "start `agy`" in prose pointed at step 2. New: the same holds in
+    // each of the three variants, for its own agent and guard.
     func testEveryStartCommandInTheSkillsNamesTheSettings() throws {
-        let guardPrefix = "KITTERM_ROUND_GUARD=1 agy"
-        let modeFlag = "--mode auto"
-        let skills = [
-            ("foreman-loop", ForemanSkills.foremanLoop), ("review-crew", ForemanSkills.reviewCrew),
-            ("triage", ForemanSkills.triage),
-        ]
-        var typed = 0
-        for (name, text) in skills {
-            let starts = try NSRegularExpression(pattern: #"(?:input|text)="KITTERM_ROUND_GUARD=1 agy[^"]*""#)
-                .matches(in: text, range: NSRange(text.startIndex..., in: text))
-                .map { String(text[Range($0.range, in: text)!]) }
-            typed += starts.count
-            for start in starts {
-                XCTAssertTrue(start.contains(guardPrefix) && start.contains(modeFlag), "\(name) starts agy without the round guard or auto mode: \(start)")
+        for agent in SkillAgent.allCases {
+            let (guardPrefix, flag) = try XCTUnwrap(Self.guards[agent])
+            var typed = 0
+            for (name, source) in ForemanSkills.files {
+                let text = try ForemanSkills.render(source, for: agent)
+                let starts = try NSRegularExpression(pattern: #"(?:input|text)="[^"]*\b(?:agy|gemini|claude) --[^"]*""#)
+                    .matches(in: text, range: NSRange(text.startIndex..., in: text))
+                    .map { String(text[Range($0.range, in: text)!]) }
+                typed += starts.count
+                for start in starts {
+                    XCTAssertTrue(
+                        start.contains("=\"\(guardPrefix) --model ") && start.contains(flag),
+                        "\(agent) \(name) starts a crew without its guard: \(start)"
+                    )
+                }
+                let prose = text.components(separatedBy: "start `\(agent.rawValue)`").dropFirst()
+                for after in prose {
+                    XCTAssertTrue(after.hasPrefix(" as step 2"), "\(agent) \(name) starts in prose with no pointer to step 2")
+                }
+                if name == "foreman-loop" {
+                    XCTAssertEqual(prose.count, 1, "\(agent) \(name): the restart points at step 2")
+                }
             }
-            let prose = text.components(separatedBy: "start `agy`").dropFirst()
-            for after in prose {
-                XCTAssertTrue(after.hasPrefix(" as step 2"), "\(name) starts agy in prose with no pointer to step 2")
-            }
+            XCTAssertEqual(typed, 3, "\(agent): one typed start in each skill")
         }
-        XCTAssertEqual(typed, 3, "one typed start in each skill")
     }
 
-    /// The skill starts each crew with `KITTERM_ROUND_GUARD=1 agy` and checks `round guard`.
-    func testTheSkillStartsTheCrewWithTheFile() {
-        XCTAssertTrue(ForemanSkills.foremanLoop.contains(
-            "KITTERM_ROUND_GUARD=1 agy --model <id> --mode auto"
-        ))
-        XCTAssertTrue(ForemanSkills.foremanLoop.contains("kitterm round guard --check"))
+    /// The skill starts each crew with the agent's guard and checks `round guard`.
+    // Chartered (foreman-consistency r1, goal.md "Charter"). Old: the one
+    // text held `KITTERM_ROUND_GUARD=1 agy --model <id> --mode auto`. New:
+    // each variant holds its own start line.
+    func testTheSkillStartsTheCrewWithTheFile() throws {
+        for agent in SkillAgent.allCases {
+            let (guardPrefix, flag) = try XCTUnwrap(Self.guards[agent])
+            let text = try ForemanSkills.render(ForemanSkills.foremanLoop, for: agent)
+            XCTAssertTrue(text.contains("text=\"\(guardPrefix) --model <id> \(flag)\""), "\(agent)")
+            XCTAssertTrue(text.contains("kitterm round guard --check"), "\(agent)")
+        }
     }
 }

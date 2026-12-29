@@ -54,13 +54,18 @@ final class SkillsInstallTests: XCTestCase {
     // Chartered (one-rule-one-place r2, plan.md row 2: "`kitterm skills
     // install` writes it"). Old: the lines and the keys were
     // `ForemanSkills.files` alone, three `SKILL.md` files.
+    // Chartered (foreman-consistency r1, goal.md "Charter": "the assertions
+    // that one text serves every agent"). Old, here and in the three tests
+    // below: `ForemanSkills.installed`, one text for every agent. New: with
+    // `--dir` and no `--agent`, the files are the `agy` variant.
     func testInstallWritesEverySkill() throws {
+        let installed = try ForemanSkills.installed(for: .agy)
         let lines = try run(["install", "--dir", dir.path])
-        XCTAssertEqual(lines, ForemanSkills.installed.map { "wrote \(dir.appendingPathComponent($0.path).path)" })
+        XCTAssertEqual(lines, installed.map { "wrote \(dir.appendingPathComponent($0.path).path)" })
         let written = try files()
-        XCTAssertEqual(Set(written.keys), Set(ForemanSkills.installed.map(\.path)))
+        XCTAssertEqual(Set(written.keys), Set(installed.map(\.path)))
         XCTAssertTrue(written.keys.contains("foreman-loop/crew-settings.json"))
-        for (path, contents) in ForemanSkills.installed {
+        for (path, contents) in installed {
             XCTAssertEqual(written[path], Data(contents.utf8), path)
         }
     }
@@ -73,7 +78,10 @@ final class SkillsInstallTests: XCTestCase {
 
         let lines = try run(["install", "--dir", dir.path])
         // Chartered (r2, plan.md row 2). Old: `ForemanSkills.files` alone.
-        XCTAssertEqual(lines, ForemanSkills.installed.map { "unchanged \(dir.appendingPathComponent($0.path).path)" })
+        XCTAssertEqual(
+            lines,
+            try ForemanSkills.installed(for: .agy).map { "unchanged \(dir.appendingPathComponent($0.path).path)" }
+        )
         XCTAssertEqual(try files(), before)
         XCTAssertEqual(try modificationDates(), dates, "an unchanged file keeps its mtime")
     }
@@ -98,7 +106,12 @@ final class SkillsInstallTests: XCTestCase {
                 "unchanged \(dir.appendingPathComponent("foreman-loop/crew-policy.toml").path)",
             ]
         )
-        XCTAssertEqual(try Data(contentsOf: edited), Data(ForemanSkills.reviewCrew.utf8))
+        // Chartered (foreman-consistency r1). Old: `Data(ForemanSkills.reviewCrew.utf8)`,
+        // the source; the installed file is now its `agy` variant.
+        XCTAssertEqual(
+            try Data(contentsOf: edited),
+            Data(try ForemanSkills.render(ForemanSkills.reviewCrew, for: .agy).utf8)
+        )
     }
 
     /// `--dir` is honoured in both spellings, and a relative path is taken
@@ -114,7 +127,7 @@ final class SkillsInstallTests: XCTestCase {
         XCTAssertTrue(FileManager.default.changeCurrentDirectoryPath(dir.path))
         let lines = try run(["install", "--dir", "relative"])
         // Chartered (r2, plan.md row 2). Old: `XCTAssertEqual(lines.count, 3)`.
-        XCTAssertEqual(lines.count, ForemanSkills.installed.count)
+        XCTAssertEqual(lines.count, try ForemanSkills.installed(for: .agy).count)
         XCTAssertTrue(lines.allSatisfy { $0.hasPrefix("wrote ") }, "\(lines)")
         XCTAssertTrue(
             FileManager.default.fileExists(
