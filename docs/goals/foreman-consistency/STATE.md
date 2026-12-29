@@ -8,7 +8,7 @@
 
 ## Queue
 
-2. `skills-check` (capability 2)
+2. `skills-check` (capability 2), round 2, PR #226.
 3. `foreman-start` (capability 3)
 
 ## Failures
