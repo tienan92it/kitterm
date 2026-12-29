@@ -60,13 +60,14 @@ enum ForemanCommand {
     /// always. `crew:foreman-<anything>`, the label of a pane from before
     /// `foreman start`, only when the session is no crew. A crew carries its
     /// slug in `crew:`: a goal's crew beside `goal:`, and a chore's crew
-    /// beside `task:` with the same slug. The goal `foreman-scope` and the
-    /// chore `foreman-event-driven` start with the same word.
+    /// beside `pr:` and `task:`, where the task is the slug unless
+    /// `round open --chore --task` named another. The goal `foreman-scope`
+    /// and the chore `foreman-event-driven` start with the same word.
     static func isForeman(_ labels: [String: String]) -> Bool {
         guard let crew = labels[crewKey] else { return false }
         if crew == foremanCrew { return true }
         guard crew.hasPrefix(foremanCrew + "-"), labels[SessionLabels.goalKey] == nil else { return false }
-        return labels[taskKey] != crew
+        return labels[taskKey] != crew && labels[SessionLabels.prKey] == nil
     }
 
     /// The directory a foreman's session claims: its `scope:` label when

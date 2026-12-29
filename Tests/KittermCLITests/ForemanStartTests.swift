@@ -258,11 +258,26 @@ final class ForemanStartTests: XCTestCase {
         let chore = ["crew": "foreman-event-driven", "task": "foreman-event-driven"]
         XCTAssertFalse(ForemanCommand.isForeman(chore))
         XCTAssertFalse(ForemanCommand.isForeman(chore.merging(["pr": "219"]) { $1 }))
+        // `round open <root> foreman-event-driven --chore --task fix-watch`.
+        XCTAssertFalse(ForemanCommand.isForeman(["crew": "foreman-event-driven", "task": "fix-watch", "pr": "219"]))
+        XCTAssertFalse(ForemanCommand.isForeman(["crew": "foreman-event-driven", "pr": "219"]))
         // A pane a foreman labelled by hand before `foreman start`.
         XCTAssertTrue(ForemanCommand.isForeman(["crew": "foreman-kitterm"]))
         XCTAssertTrue(ForemanCommand.isForeman(["crew": "foreman-kitterm", "scope": "/work"]))
         XCTAssertTrue(ForemanCommand.isForeman(["crew": "foreman-kitterm", "task": "other"]))
         XCTAssertTrue(ForemanCommand.isForeman(["crew": "foreman", "task": "foreman"]))
+    }
+
+    /// `crew:foreman` always reads as a foreman's own pane, so no round
+    /// opens for a goal or a chore with the slug `foreman`.
+    func testRoundOpenRefusesTheSlugForeman() throws {
+        for args in [["/root", "foreman", "--task", "an-item"], ["/root", "foreman", "--chore"]] {
+            XCTAssertThrowsError(try RoundCommand.Options.parse(args), "\(args)") { error in
+                guard case CLIError.usage(let text) = error else { return XCTFail("\(error)") }
+                XCTAssertTrue(text.hasPrefix("the slug foreman is reserved"), text)
+            }
+        }
+        XCTAssertEqual(try RoundCommand.Options.parse(["/root", "foreman-event-driven", "--chore"]).slug, "foreman-event-driven")
     }
 
     /// `catch-up` never names the crew of the chore `foreman-event-driven`
