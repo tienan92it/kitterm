@@ -86,9 +86,9 @@ enum SkillHistory {
     /// of each skill, and each support file, newest first.
     static let sinceVariants: [String: [String]] = [
         "foreman-loop/SKILL.md": [
-            "f12f0c42501109d09f342c4faecad87559bcfcf8c8962baaa15243bd03210d40",  // agy
-            "402e36081963e5eecb03c76f3abf28f0ba8113d78ed1ad75fb9455cc4c81daea",  // gemini
-            "b231c1d2ab0371907767e25a886d322af2904ecf322cf8a6cf86e2e22e675191",  // claude
+            "e008e3d71ae39995c0bc8c7115ddfb17be776a5953df5921a9f3e7ec42497bf6",  // agy
+            "4c9eaf888854ce51425cf41ecc1639885061a93218cabf2add35241ccabefa19",  // gemini
+            "7227b26f2930a17956f5432557fd4bdd5ce2a60a1cf92e191c572877df23b2a2",  // claude
         ],
         "review-crew/SKILL.md": [
             "3b6fb2133a070a4bd943160154c77c46fa92935cc4ab6f669f6e48c660a714e1",  // agy

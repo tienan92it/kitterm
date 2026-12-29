@@ -124,7 +124,8 @@ enum ForemanSkills {
         - One foreman per scope, in a pane named `foreman` with the labels
           `crew:foreman` and `scope:<path>`. Your scope is the value of that label,
           else your pane's cwd. Act only inside it, and stop on the conflict
-          `LOOP.md`, "One foreman for every scope", names.
+          `LOOP.md`, "One foreman for every scope", names. `kitterm foreman start
+          <scope>` opens that pane.
         - Never edit product code, and never answer a permission dialog for a crew
           agent (`LOOP.md`, "Roles"). Tell the human and link the pane.
         - Keep no state of your own (`LOOP.md`, "One foreman for every scope").

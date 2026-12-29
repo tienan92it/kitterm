@@ -89,11 +89,41 @@ This file holds the section `AGENTS.md` carried until 2026-11-10 (goal `lean-con
   open. `kitterm round close` archives the round's sessions and writes, with this
   reader, one `- Cost:` line per session the round record's `Sessions:` line names,
   in that order, under the record's header
+- `kitterm foreman start <scope> [--agent agy|gemini|claude] [--port <n>] [--json]`
+  (`ForemanStart.swift`) opens one pane for a foreman with one
+  `POST /api/sessions`: the cwd is the scope as a real path, the name is
+  `foreman`, and the labels are `crew:foreman` and `scope:<real path>`. The
+  first input starts the agent on the `foreman-loop` skill: `agy` (the
+  default) with `agy --prompt-interactive "Run the foreman-loop skill"`,
+  `gemini` with `gemini --prompt-interactive "Run the foreman-loop skill"`,
+  and `claude` with `claude "/foreman-loop"`. The `agy` and `gemini` lines
+  come from the `--help` text of each agent and are not measured live. The
+  pane gets no `KITTERM_ROUND_GUARD` and no crew settings file: those bound a
+  crew. The command prints `session`, `scope`, `url` and `agent`, one line
+  each, or one object with `--json`.
+  It refuses, prints `foreman start: <reason>` and `nothing changed`, and
+  exits 1 in these cases:
+  - a live session that `ForemanCommand.isForeman` accepts claims the scope,
+    a directory above it or a directory under it
+    (`ForemanCommand.claimedScope`, the two tests of `catch-up`). The reason
+    names that session and its scope. The caller's own pane counts. A
+    foreman in another scope is no conflict;
+  - the scope is not a directory, or its real path is no valid label value
+    (`SessionLabels.isValidValue`: 1 to 256 characters of `a-z`, `A-Z`,
+    `0-9` and `. _ - : /`, so no space);
+  - the daemon does not answer, or runs with no `--agent-control`.
+
+  `ForemanStartTests` proves each case with a scratch daemon in process.
+- `ForemanCommand.isForeman` reads a session's labels: `crew:foreman` is a
+  foreman. `crew:foreman-<anything>`, the label of a pane from before
+  `foreman start`, is a foreman only when the session is no crew: it has no
+  `goal:` label, and its `task:` label is not the same slug. A chore's crew
+  carries `crew:<slug>` and `task:<slug>`, so the crew of the chore
+  `foreman-event-driven` is no foreman.
 - `kitterm foreman catch-up [--scope <path>] [--json]` (`ForemanCommand.swift`)
   prints what a new foreman reads first, for the scope directory (`--scope`,
   else the cwd, as a real path) and nothing outside it: the predecessor (the
-  newest live or archived session labelled `crew:foreman`, or
-  `crew:foreman-<anything>` with no `goal:` label, whose `scope:` label, else
+  newest live or archived session that `isForeman` accepts, whose `scope:` label, else
   whose cwd, is the scope or under it; every live one is listed, the caller's
   own `KITTERM_SESSION_ID` left out) with its note and the last assistant text
   of its transcript (`TranscriptLastMessage`, one 256 KiB tail read, a

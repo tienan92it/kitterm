@@ -243,6 +243,9 @@ enum KittermMain {
               kitterm screen-state samples [--print N] [--json] [--clear]
                                       # list the captured screens, print one, or
                                       # remove them all
+              kitterm foreman start SCOPE [--agent agy|gemini|claude] [--port N] [--json]
+                                      # open one pane for a foreman of the
+                                      # scope directory and start the agent
               kitterm foreman catch-up [--scope PATH] [--json]
                                       # what a new foreman reads first, for one
                                       # scope (default: the working directory)
@@ -349,6 +352,16 @@ enum KittermMain {
             added, files changed from git, the decision and the PR, with
             totals per goal; --json prints the same numbers unrounded. None
             needs the project registered.
+
+            foreman start opens one pane named foreman in the scope
+            directory, with the labels crew:foreman and scope:<real path>,
+            and types the line that starts the agent (default agy) on the
+            foreman-loop skill. It prints the session id, the scope and the
+            pane's URL. It opens nothing and exits 1 when a live foreman
+            holds the scope, a directory above it or a directory under it,
+            when the scope is not a directory or cannot be a label value
+            (no space), or when the daemon does not answer or runs with no
+            --agent-control.
 
             foreman catch-up prints the work of the foreman before this one,
             for the projects whose root is the scope directory or under it:
