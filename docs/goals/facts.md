@@ -277,6 +277,11 @@ decision moves to `docs/adr/`.
   project skill: turn 1 answered the old token, turn 2 the new one. Not
   measured: the interactive pane, a skill under `~/.claude/skills`, `agy`,
   `gemini` (2026-12-29, `foreman-consistency` round 2).
+- In an interactive pane, the Skill call directly after `kitterm skills
+  install --agent claude` returned the old text of a skill under
+  `~/.claude/skills`, while the file on disk was new. A second call some
+  tool calls later returned the new text. Seen once; the cause is not
+  measured (2026-12-30, PR #229).
 - In auto mode, Claude Code 2.1.358 shows a permission dialog for a
   `bash -c` script that runs `rm`, and the dialog says that it blocks the
   request by itself after about 2 minutes. The crew then went on by itself.
