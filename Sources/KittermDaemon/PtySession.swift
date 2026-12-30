@@ -176,6 +176,9 @@ public final class PtySession: @unchecked Sendable {
     private var onCwd: ((String) -> Void)?
     private var lastPolledCwd: String?
     private var cwdTask: RepeatedTask?
+    /// Whether a cwd poll is scheduled. A test reads it to prove that a
+    /// detach or a terminate leaves none behind.
+    var cwdPollScheduled: Bool { stateLock.withLock { cwdTask != nil } }
     /// The project the cwd resolved to (`ProjectStore.resolve`), with the
     /// cwd and the store generation it was resolved under. Resolved again
     /// only when either moves (`project(forCwd:)`), never on the byte path.
@@ -1341,7 +1344,6 @@ public final class PtySession: @unchecked Sendable {
     }
 
     public func detach(onExitWhileDetached: ((Int32) -> Void)? = nil) {
-        stopCwdPolling()
         let state: (wasPaused: Bool, missedExit: Int32?) = stateLock.withLock {
             attached = false
             onOutput = nil
@@ -1359,6 +1361,9 @@ public final class PtySession: @unchecked Sendable {
             let missed = exitNotified ? shellExitCode : nil
             return (paused, missed)
         }
+        // After `onCwd` is cleared, so a start that races this call either
+        // stored its poll already or schedules none.
+        stopCwdPolling()
         if state.wasPaused { setChannelAutoRead(true) }
         if let code = state.missedExit {
             onExitWhileDetached?(code)
@@ -1561,26 +1566,37 @@ public final class PtySession: @unchecked Sendable {
         Self.currentDirectory(ofPID: pid) ?? currentCwd
     }
 
+    /// `cwdTask` is read and written under `stateLock` only. The check and
+    /// the store are one critical section, and `detach` and `terminate` stop
+    /// the poll after they change the state this checks, so a start that
+    /// races either of them leaves no poll. `scheduleRepeatedTask` is
+    /// thread-safe and only queues the task: it runs no callback and does
+    /// not wait on the loop.
     private func startCwdPolling() {
-        let alive = stateLock.withLock { () -> Bool in
-            guard !terminated else { return false }
+        stateLock.withLock {
+            guard !terminated, onCwd != nil, cwdTask == nil, let eventLoop else { return }
             // Seed only when nothing was ever polled: a reattach must not
             // regress a fresher value back to the spawn cwd.
             if lastPolledCwd == nil { lastPolledCwd = initialCwd }
-            return true
-        }
-        guard alive, let eventLoop, cwdTask == nil else { return }
-        cwdTask = eventLoop.scheduleRepeatedTask(
-            initialDelay: Self.cwdPollInterval,
-            delay: Self.cwdPollInterval
-        ) { [weak self] _ in
-            self?.pollCwd()
+            cwdTask = eventLoop.scheduleRepeatedTask(
+                initialDelay: Self.cwdPollInterval,
+                delay: Self.cwdPollInterval
+            ) { [weak self] _ in
+                self?.pollCwd()
+            }
         }
     }
 
+    /// Takes the task under the lock, so two callers never release the same
+    /// task, and cancels it with the lock released. `cancel()` is
+    /// thread-safe and hops to the loop itself.
     private func stopCwdPolling() {
-        cwdTask?.cancel()
-        cwdTask = nil
+        let task: RepeatedTask? = stateLock.withLock {
+            let task = cwdTask
+            cwdTask = nil
+            return task
+        }
+        task?.cancel()
     }
 
     private func pollCwd() {
@@ -1667,7 +1683,6 @@ public final class PtySession: @unchecked Sendable {
     }
 
     public func terminate() {
-        stopCwdPolling()
         // Everything that can block — closing the channel, signalling the child
         // — happens after the lock is released. Waiting on the event loop while
         // holding it deadlocks against `write()`, which the loop itself calls.
@@ -1684,6 +1699,9 @@ public final class PtySession: @unchecked Sendable {
             _ = close(masterFD)
             return (channel, recorder, nil)
         }
+        // After `terminated` is set, so a start that races this call either
+        // stored its poll already or schedules none.
+        stopCwdPolling()
         guard let shutdown else { return }
 
         // Answer blocked callers now. `deliverExit` does this too, but a
