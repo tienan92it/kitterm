@@ -19,25 +19,34 @@ Do this before every `send_input` into a pane that runs an interactive agent.
    else, call `read_screen`, find the row the cursor is on, and follow the
    rest of these steps from step 2.
 2. Type only when the prompt is at the cursor and the input box is empty: the
-   cursor row reads `❯` (Antigravity / Claude Code) or `>` (Gemini CLI) and
-   the cursor sits right after it. A `{dim}…{/dim}` run or placeholder at
+   cursor row reads {{agy,claude}}`❯`{{gemini}}`>`{{all}} and the cursor sits
+   right after it. A `{dim}…{/dim}` run{{gemini}} or `Type your message`{{all}} at
    the cursor is a placeholder. Treat it as empty. Never treat it as text, and
    never press Enter on it.
 3. When the screen shows something else, do not type the message. Act on what
    the screen shows:
-   - Trust dialog — "Is this a project you created or one you trust?" with
-     the options `No, exit` and `Yes, I trust this folder` (Claude Code), or
-     "trust this workspace" (Antigravity) / "Trust folder (<dir>)" (Gemini).
-     When the cwd is the repo the user named, move the mark to the trust option
+   {{claude}}- Trust dialog — "Is this a project you created or one you trust?" with
+     the options `No, exit` and `Yes, I trust this folder`. When the cwd is
+     the repo the user named, move the mark to `Yes, I trust this folder`
+     with `send_input keys=["down"]`. Read the screen to confirm `❯` sits
+     on that option, then press Enter with `send_input keys=["enter"]`.
+   {{agy}}- Trust dialog — "trust this workspace".
+   {{gemini}}- Trust dialog — "Trust folder (<dir>)".
+   {{agy,gemini}}  When the cwd is the repo the user named, move the mark to the trust option
      with `send_input keys=["down"]` if needed. Read the screen to confirm the
      mark sits on that option, then press Enter with `send_input keys=["enter"]`.
-     Any other cwd: stop and tell the user.
-   - Permission dialog — "Do you want to proceed?" or a numbered choice with
-     a `Yes` and a `No`, or Antigravity / Gemini tool confirmation (`Always
-     Allow` / `Allow once`). Never answer it. Tell the user and link the pane.
-   - In-progress turn — a spinner line with "esc to interrupt", or a `⏺`
-     tool call above an empty prompt that has not returned, or `(esc to cancel,
-     …)`. Wait. Call `wait_for_events` until the session reports `completed` or
+   {{all}}  Any other cwd: stop and tell the user.
+   {{claude}}- Permission dialog — "Do you want to proceed?" or a numbered choice with
+     a `Yes` and a `No`.
+   {{agy}}- Permission dialog — a tool confirmation: `Always Allow` or `Allow once`.
+   {{gemini}}- Permission dialog — `Allow once` or `Allow for this session`.
+   {{all}}  Never answer it. Tell the user and link the pane.
+   {{claude}}- In-progress turn — a spinner line with "esc to interrupt", or a `⏺`
+     tool call above an empty prompt that has not returned.
+   {{agy}}- In-progress turn — a spinner line with "esc to interrupt" or
+     `(esc to cancel, …)`.
+   {{gemini}}- In-progress turn — a `(esc to cancel, …)` timer.
+   {{all}}  Wait. Call `wait_for_events` until the session reports `completed` or
      `needs-input`, then read the screen again.
 4. Send the message with `send_input`. Send one dialog keystroke per call, and
    read the screen between keystrokes.
@@ -45,22 +54,24 @@ Do this before every `send_input` into a pane that runs an interactive agent.
    back to step 1. Set `force:true`
    only for a shell that reads lines under 1 KiB as they come.
 5. Call `read_screen` again. Confirm the text you typed now appears above the
-   input box as `> <your text>` (or `❯ <your text>`) and the box is empty
-   again. When the text still sits in the box, press Enter alone
+   input box as {{agy,claude}}`❯ <your text>`{{gemini}}`> <your text>`{{all}} and the box is
+   empty again. When the text still sits in the box, press Enter alone
    (`send_input text=""`) and read once more.
 
 ## Steps
 
 1. Spawn a session for the bug:
-   `spawn_session name="triage-<bug>" cwd="<repo>" labels={crew:"triage", task:"<bug>"} input="KITTERM_ROUND_GUARD=1 agy --model gemini-4-neon-high --mode auto\n"`
-
+{{agy}}   `spawn_session name="triage-<bug>" cwd="<repo>" labels={crew:"triage", task:"<bug>"} input="KITTERM_ROUND_GUARD=1 agy --model gemini-4-neon-high --mode auto\n"`
+{{gemini}}   `spawn_session name="triage-<bug>" cwd="<repo>" labels={crew:"triage", task:"<bug>"} input="KITTERM_ROUND_GUARD=1 gemini --model gemini-4-neon --skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml\n"`
+{{claude}}   `spawn_session name="triage-<bug>" cwd="<repo>" labels={crew:"triage", task:"<bug>"} input="claude --model 'claude-fable-5-2' --settings ~/.claude/skills/foreman-loop/crew-settings.json\n"`
+{{all}}
 2. Run "Read before you type", then send the triage prompt with `send_input`:
    the bug report, the repo, and the instruction to reproduce first.
 
 3. Drive the session to reproduce the bug. Run "Read before you type" before
    each `send_input`. Read the pane with `read_screen`; use `wait_for_command`
    then `read_output` only for a shell command the session runs outside
-   `agy` (or `claude`). Do not accept a theory that has no reproduction.
+   {{agy}}`agy`{{gemini}}`gemini`{{claude}}`claude`{{all}}. Do not accept a theory that has no reproduction.
 
 4. Once reproduced, drive the session to find the root cause. Rank the
    candidate causes, test the most likely first, and confirm which one the

@@ -127,6 +127,12 @@ enum RoundCommand {
             guard ProjectStore.isValidID(slug) else {
                 throw CLIError.usage("the slug \(slug) is not a kebab word (a-z, 0-9, -)\n\(usage)")
             }
+            // `crew:foreman` always reads as a foreman's own pane.
+            guard slug != ForemanCommand.foremanCrew else {
+                throw CLIError.usage(
+                    "the slug foreman is reserved: a session labelled crew:foreman is a foreman's own pane\n\(usage)"
+                )
+            }
             if chore, task == nil { task = slug }
             guard let task else { throw CLIError.usage("a goal round needs --task <item>\n\(usage)") }
             guard ProjectStore.isValidID(task) else {

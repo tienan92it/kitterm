@@ -10,9 +10,8 @@ import KittermProtocol
 /// real path like a project root. The command prints four sections, and
 /// nothing from outside the scope:
 ///
-/// 1. The predecessor: the newest session labelled `crew:foreman`, or
-///    `crew:foreman-<anything>` with no `goal:` label, whose `scope:` label,
-///    else whose cwd, is the scope or under it. A live session is newer
+/// 1. The predecessor: the newest session that `isForeman` accepts, whose
+///    `scope:` label, else whose cwd, is the scope or under it. A live session is newer
 ///    than an archived one. Every live foreman in the scope is listed,
 ///    because two of them is the conflict the skill stops on. The caller's
 ///    own session (`KITTERM_SESSION_ID`) is not counted.
@@ -29,7 +28,8 @@ import KittermProtocol
 /// one line says so and the files go on. The command writes nothing.
 enum ForemanCommand {
     static let usage = """
-    usage: kitterm foreman catch-up [--scope <path>] [--json]
+    usage: kitterm foreman start <scope> [--agent agy|gemini|claude] [--port <n>] [--json]
+           kitterm foreman catch-up [--scope <path>] [--json]
            kitterm foreman watch --session <id> [--session <id> ...] \
     [--since <seq>] [--epoch <id>] [--heartbeat <seconds>] [--timeout <seconds>] [--port <n>] [--quiet-working] [--json]
     """
@@ -39,6 +39,8 @@ enum ForemanCommand {
     where S.Element == String {
         let array = Array(args)
         switch array.first {
+        case "start":
+            try start(Array(array.dropFirst()), out: out)
         case "catch-up":
             try catchUp(Array(array.dropFirst()), out: out)
         case "watch":
@@ -55,14 +57,17 @@ enum ForemanCommand {
     static let foremanCrew = "foreman"
 
     /// Is a session with these labels a foreman's own pane? `crew:foreman`
-    /// always. `crew:foreman-<anything>` only with no `goal:` label: a crew
-    /// session carries its goal's slug in `crew:`, and the goals
-    /// `foreman-scope`, `foreman-flow` and `foreman-harness` start with the
-    /// same word, so their crews carry `crew:foreman-…` beside `goal:`.
+    /// always. `crew:foreman-<anything>`, the label of a pane from before
+    /// `foreman start`, only when the session is no crew. A crew carries its
+    /// slug in `crew:`: a goal's crew beside `goal:`, and a chore's crew
+    /// beside `pr:` and `task:`, where the task is the slug unless
+    /// `round open --chore --task` named another. The goal `foreman-scope`
+    /// and the chore `foreman-event-driven` start with the same word.
     static func isForeman(_ labels: [String: String]) -> Bool {
         guard let crew = labels[crewKey] else { return false }
         if crew == foremanCrew { return true }
-        return crew.hasPrefix(foremanCrew + "-") && labels[SessionLabels.goalKey] == nil
+        guard crew.hasPrefix(foremanCrew + "-"), labels[SessionLabels.goalKey] == nil else { return false }
+        return labels[taskKey] != crew && labels[SessionLabels.prKey] == nil
     }
 
     /// The directory a foreman's session claims: its `scope:` label when

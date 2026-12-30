@@ -18,7 +18,8 @@ and does not restate it.
 - One foreman per scope, in a pane named `foreman` with the labels
   `crew:foreman` and `scope:<path>`. Your scope is the value of that label,
   else your pane's cwd. Act only inside it, and stop on the conflict
-  `LOOP.md`, "One foreman for every scope", names.
+  `LOOP.md`, "One foreman for every scope", names. `kitterm foreman start
+  <scope>` opens that pane.
 - Never edit product code, and never answer a permission dialog for a crew
   agent (`LOOP.md`, "Roles"). Tell the human and link the pane.
 - Keep no state of your own (`LOOP.md`, "One foreman for every scope").
@@ -34,7 +35,7 @@ and does not restate it.
 
 ## The package
 
-Read `<knowledge>/LOOP.md` at the start of every scan and follow it: its
+Read `<knowledge>/LOOP.md` as "Scan", step 2, says and follow it: its
 "Parsed shapes" section is the contract you write into, and where this
 skill and that file differ, the file wins. `LOOP.md` gives the package's
 layout and what `facts.md` and `STATE.md` each hold; `facts.md`'s header
@@ -47,7 +48,7 @@ knowledge directory in place of `docs/goals`; `list_projects` reports it.
 `LOOP.md`, "Goal or chore", is the test of what is a goal, and gives a
 chore's one file, `docs/goals/chores/<ISO date>-<slug>.md`. Open a chore
 with `kitterm round open <root> <slug> --task <slug> --chore`, and start
-`agy` as step 2 of "One round" does. Close it with
+{{agy}}`agy`{{gemini}}`gemini`{{claude}}`claude`{{all}} as step 2 of "One round" does. Close it with
 `kitterm round close <root> <slug> --chore`, which writes the line that
 `kitterm archive cost <id> --line` prints; `docs/control-plane.md` gives
 both commands. Replace the file's marker, then run the close again with
@@ -55,8 +56,10 @@ both commands. Replace the file's marker, then run the close again with
 
 ## Task list
 
-Keep a task list beside the package when your agent provides task tools
-(`TaskCreate`/`TaskUpdate`/`TaskList` or equivalent). `STATE.md` and the
+{{claude}}Keep a Claude Code task list beside the package, with `TaskCreate`,
+`TaskUpdate`, and `TaskList` (load them with `ToolSearch` when they sit
+deferred).{{agy,gemini}}Keep a task list beside the package when your agent provides task tools
+(`TaskCreate`/`TaskUpdate`/`TaskList` or equivalent).{{all}} `STATE.md` and the
 chore files stay the record; the task list is a view.
 
 - One task per open round or chore, subject `<project> / <slug> round
@@ -80,25 +83,34 @@ Do this before every `send_input` into a pane that runs an interactive agent.
    else, call `read_screen`, find the row the cursor is on, and follow the
    rest of these steps from step 2.
 2. Type only when the prompt is at the cursor and the input box is empty: the
-   cursor row reads `❯` (Antigravity / Claude Code) or `>` (Gemini CLI) and
-   the cursor sits right after it. A `{dim}…{/dim}` run or placeholder at
+   cursor row reads {{agy,claude}}`❯`{{gemini}}`>`{{all}} and the cursor sits
+   right after it. A `{dim}…{/dim}` run{{gemini}} or `Type your message`{{all}} at
    the cursor is a placeholder. Treat it as empty. Never treat it as text, and
    never press Enter on it.
 3. When the screen shows something else, do not type the message. Act on what
    the screen shows:
-   - Trust dialog — "Is this a project you created or one you trust?" with
-     the options `No, exit` and `Yes, I trust this folder` (Claude Code), or
-     "trust this workspace" (Antigravity) / "Trust folder (<dir>)" (Gemini).
-     When the cwd is the repo the user named, move the mark to the trust option
+   {{claude}}- Trust dialog — "Is this a project you created or one you trust?" with
+     the options `No, exit` and `Yes, I trust this folder`. When the cwd is
+     the repo the user named, move the mark to `Yes, I trust this folder`
+     with `send_input keys=["down"]`. Read the screen to confirm `❯` sits
+     on that option, then press Enter with `send_input keys=["enter"]`.
+   {{agy}}- Trust dialog — "trust this workspace".
+   {{gemini}}- Trust dialog — "Trust folder (<dir>)".
+   {{agy,gemini}}  When the cwd is the repo the user named, move the mark to the trust option
      with `send_input keys=["down"]` if needed. Read the screen to confirm the
      mark sits on that option, then press Enter with `send_input keys=["enter"]`.
-     Any other cwd: stop and tell the user.
-   - Permission dialog — "Do you want to proceed?" or a numbered choice with
-     a `Yes` and a `No`, or Antigravity / Gemini tool confirmation (`Always
-     Allow` / `Allow once`). Never answer it. Tell the user and link the pane.
-   - In-progress turn — a spinner line with "esc to interrupt", or a `⏺`
-     tool call above an empty prompt that has not returned, or `(esc to cancel,
-     …)`. Wait. Call `wait_for_events` until the session reports `completed` or
+   {{all}}  Any other cwd: stop and tell the user.
+   {{claude}}- Permission dialog — "Do you want to proceed?" or a numbered choice with
+     a `Yes` and a `No`.
+   {{agy}}- Permission dialog — a tool confirmation: `Always Allow` or `Allow once`.
+   {{gemini}}- Permission dialog — `Allow once` or `Allow for this session`.
+   {{all}}  Never answer it. Tell the user and link the pane.
+   {{claude}}- In-progress turn — a spinner line with "esc to interrupt", or a `⏺`
+     tool call above an empty prompt that has not returned.
+   {{agy}}- In-progress turn — a spinner line with "esc to interrupt" or
+     `(esc to cancel, …)`.
+   {{gemini}}- In-progress turn — a `(esc to cancel, …)` timer.
+   {{all}}  Wait. Call `wait_for_events` until the session reports `completed` or
      `needs-input`, then read the screen again.
 4. Send the message with `send_input`. Send one dialog keystroke per call, and
    read the screen between keystrokes.
@@ -106,8 +118,8 @@ Do this before every `send_input` into a pane that runs an interactive agent.
    back to step 1. Set `force:true`
    only for a shell that reads lines under 1 KiB as they come.
 5. Call `read_screen` again. Confirm the text you typed now appears above the
-   input box as `> <your text>` (or `❯ <your text>`) and the box is empty
-   again. When the text still sits in the box, press Enter alone
+   input box as {{agy,claude}}`❯ <your text>`{{gemini}}`> <your text>`{{all}} and the box is
+   empty again. When the text still sits in the box, press Enter alone
    (`send_input text=""`) and read once more.
 
 ## Start
@@ -131,9 +143,15 @@ Do this once, before "Scan".
 
 ## Upkeep
 
-Do this at start, and again whenever `kitterm skills install` changes this
-skill.
+Do this at start.
 
+Run `kitterm skills check` now and again before each round. On `behind`,
+tell the human to run `kitterm skills update`. On `edited`, name the file
+and tell the human that `kitterm skills install --agent <agent>` overwrites
+the edits. After either command,
+{{claude}}invoke this skill again: Claude Code then reads the new text.
+{{agy,gemini}}the human starts you again.
+{{all}}
 Run `kitterm round guard --check`. Any answer but `kitterm round guard:
 ready` means the crew hook cannot run and refuses every `Bash` call of a
 crew: tell the human before you open a round.
@@ -160,7 +178,10 @@ Do this on start and after every `kitterm foreman watch` wake ("Monitor").
    human gave you.
 2. For each project read `<root>/<knowledge>/LOOP.md` and
    `<root>/<knowledge>/facts.md`: the policy the project runs under, and
-   the facts every round of it must respect. A project with
+   the facts every round of it must respect. Read both in full on the first
+   scan and note their `shasum`. On a later scan, read again only a file
+   whose `shasum` changed, or both after your context was summarized. A
+   project with
    no `LOOP.md`: report "no package" once, then skip it on every later scan.
 3. For each project list the folders under `<root>/<knowledge>/`. A folder
    with a `STATE.md` is a goal, and the folder name is its slug. Read every
@@ -188,7 +209,6 @@ A goal is runnable when all five hold:
 - no open round's queue item or `plan.md` row names a file that this
   goal's head item or its row names.
 
-Keep to the caps of `LOOP.md`, "Budget".
 When more than one goal is runnable, start the one with the oldest
 `Updated` date first. Then run "One round" for it.
 
@@ -218,9 +238,8 @@ no goal file sits directly under `docs/goals/`.
    Create its task ("Task list"), `activeForm` "Running round <n> of
    <slug>", status `in_progress`.
 
-   The shell sits at its prompt. Check whether the world already proved the
-   base sha before you run the floor (`LOOP.md`, "The floor", names the two
-   runs that prove it). Either green skips the floor; write which run you
+   The shell sits at its prompt. Before the floor, look for the two
+   runs of `LOOP.md`, "The floor". Either green skips the floor; write which run you
    relied on in the round record's `Floor` "before" line. Neither green:
    run the floor from `plan.md` in that shell, one check per call:
 
@@ -235,11 +254,13 @@ no goal file sits directly under `docs/goals/`.
    the exit code and the output of every check. A red floor makes the
    regression this round's job and pushes the queue item back; write the red
    check in the record. Then start the agent with the model "The model"
-   below picks for the task, and the round guard (`docs/control-plane.md`):
+   below picks for the task, and the {{agy}}round guard{{gemini}}crew policy{{claude}}crew settings{{all}} (`docs/control-plane.md`):
 
    ```
-   send_input session=<id> text="KITTERM_ROUND_GUARD=1 agy --model <id> --mode auto"
-   ```
+   {{agy}}send_input session=<id> text="KITTERM_ROUND_GUARD=1 agy --model <id> --mode auto"
+   {{gemini}}send_input session=<id> text="KITTERM_ROUND_GUARD=1 gemini --model <id> --skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml"
+   {{claude}}send_input session=<id> text="claude --model '<id>' --settings ~/.claude/skills/foreman-loop/crew-settings.json"
+   {{all}}```
 
    Run "Read before you type".
 
@@ -266,11 +287,10 @@ no goal file sits directly under `docs/goals/`.
      `PLAN`, `PROGRESS` after each push, `BLOCKER` if one comes, `DONE`
      last — each starting `<KIND> <slug> r<n>: <one line>`; a session that
      dies at its last step still leaves its evidence. Each `post_note`
-     stays under 1900 bytes;
+     stays under 1900 bytes. When a decision needs a human, the crew posts
+     `BLOCKER`, then stops;
    - a session the crew spawns inside the round carries `crew:helper` with
-     the round's `goal:` and `round:` labels, and the crew ends it;
-   - when a decision needs a human, post a `BLOCKER` note and stop
-     ("Crew notes").
+     the round's `goal:` and `round:` labels, and the crew ends it.
 
    Then run step 5 of "Read before you type" and confirm the prompt sits
    above the box. From here on "Monitor" applies.
@@ -311,10 +331,14 @@ no goal file sits directly under `docs/goals/`.
    record the gap, run "Read before you type", send one correction with
    `send_input`, and go back to step 4. When the cap of `LOOP.md`,
    "Budget", fails the round, write the lesson in the record for the next
-   round's prompt. `kitterm round close` archives the round's sessions, so
+   round's prompt.
+{{claude}}   `kitterm round close` archives the round's sessions, so
    run it only once the round needs no more correction: the bill exists only once
    `claude` exits, and archiving is what ends it.
-
+{{agy,gemini}}   Run `kitterm round close` only once the round needs no more
+   correction: it archives the round's sessions, and the bill exists only
+   once the agent exits.
+{{all}}
 7. **Reflect.** Answer one question in the record: what cost time that a
    rule or a check could prevent? Sort what you learned by the two scopes
    that the opening of `LOOP.md` names. Propose a change to `LOOP.md` in the record
@@ -352,23 +376,18 @@ context: a subagent, or one session of the `review-crew` skill, that gets
 issues, tries to refute each one, and reports only the survivors. Send a
 survivor to the crew as a correction, or to the human as a note. The
 review does not replace the human's read: reported recall is 29 to 57
-percent. In `one-rule-one-place` round 1, one reviewer found in 3 minutes
-three inconsistencies that 1,442 green tests missed.
+percent.
 
 ### The model
 
-Name the model when you start the crew, with `agy --model <id>`. Pick
-by the task, not by habit:
+Name the model when you start the crew. Pick by the task, not by habit:
 
 | Task | Model | Why |
 |---|---|---|
-| Product code with tests; a design to implement; a round that reads a corpus | `gemini-4-neon-high` (the default) | strong coding and reasoning at standard cost |
-| A document, a wording change, a README, a one-file fix with a clear diff | `gemini-4-hydrogen-medium` | reading and writing prose; a lighter model does it at lower cost |
-| A repair that must hold a whole subsystem in view: a red floor across many files, a migration, a rename across the tree | `gemini-4-neon-xhigh` | deep reasoning across a large diff |
-| A mechanical script: capture screenshots, run a checklist, copy figures into a table | `gemini-4-hydrogen-low` | fast and cheap; no judgment needed |
-
-Claude Code crews remain supported via `claude --model <id> --settings
-~/.claude/skills/foreman-loop/crew-settings.json` when explicitly requested.
+| Product code with tests; a design to implement; a round that reads a corpus | {{agy}}`gemini-4-neon-high`{{gemini}}`gemini-4-neon`{{claude}}`claude-fable-5-2`{{all}} (the default) | strong coding and reasoning at standard cost |
+| A document, a wording change, a README, a one-file fix with a clear diff | {{agy}}`gemini-4-hydrogen-medium`{{gemini}}`gemini-3.5-flash`{{claude}}`claude-sonnet-5-5`{{all}} | reading and writing prose; a lighter model does it at lower cost |
+| A repair that must hold a whole subsystem in view: a red floor across many files, a migration, a rename across the tree | {{agy}}`gemini-4-neon-xhigh`{{gemini}}`gemini-4-carbon`{{claude}}`claude-opus-5-5[1m]`{{all}} | deep reasoning across a large diff |
+| A mechanical script: capture screenshots, run a checklist, copy figures into a table | {{agy}}`gemini-4-hydrogen-low`{{gemini}}`gemini-3.5-flash-lite`{{claude}}`claude-haiku-5-5`{{all}} | fast and cheap; no judgment needed |
 
 `kitterm round close` writes the model in the round record's `Sessions:`
 line and in the chore line, so the cost has a model beside it. When a
@@ -387,9 +406,8 @@ kitterm foreman watch --session <id> [--session <id> ...] --since <cursor> --epo
 
 One `--session` per live crew in your scope — the round's own session, and
 any other goal's crew still running. Never name a `crew:helper` session
-("Scan", step 4). Run it in the background (`run_command` with
-`WaitMsBeforeAsync` or `Bash(run_in_background)`), so the command holds the
-wait, not your turn.
+("Scan", step 4). Run it with
+{{claude}}`Bash(run_in_background)`{{gemini}}`run_shell_command` and `is_background`{{agy}}`run_command` and `WaitMsBeforeAsync`{{all}}, so the command holds the wait, not your turn.
 Start `cursor` at 0 with no `--epoch` the first run; after every run, carry
 the `next` and `epoch` it printed into the next one — your turn ends
 between runs, so keep the cursor in the pane's scratch note or your own
@@ -451,7 +469,7 @@ end your turn again.
 A result whose `epoch` changed: the daemon restarted; do the steps of
 `docs/foreman.md`, "When the daemon restarts". Respawn each open round's crew once with the
 same five labels plus `resumed-from:<the id the pane held before>`, run
-the floor, start `agy` as step 2 does, and send the round prompt again with the
+the floor, start {{agy}}`agy`{{gemini}}`gemini`{{claude}}`claude`{{all}} as step 2 does, and send the round prompt again with the
 instruction to continue from the branch's last commit. When the
 respawn does not restore the round, record a killed attempt (`LOOP.md`,
 "Budget") and stop that goal.
@@ -486,10 +504,10 @@ a `BLOCKER`, relay it, and create its `Answer:` task ("Task list"). One
 automatic continue per round. A second stall in the round: tell the
 human, link the pane, and wait for the human's word.
 
-After a usage limit, Claude Code continues by itself
+{{claude}}After a usage limit, Claude Code continues by itself
 (`autoContinueAtUsageLimit`, on by default, three times at most).
 
-## Reports
+{{all}}## Reports
 
 You report in three cases.
 
@@ -569,4 +587,4 @@ r<n>: <one line>` (a chore writes `<KIND> <slug>: <one line>`), and
 Relay the first line of every note to the human word for word, as it
 arrives. A crew that posts only
 `DONE` has still done the round; note the missing `PLAN` in the record's
-reflection, because the plan is what catches a wrong charter early.
+reflection.

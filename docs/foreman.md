@@ -20,7 +20,7 @@ you drive the crew yourself from the fleet view; the machinery is the same.
 
 ## Set up
 
-You do three things once.
+You do four things.
 
 1. Start the daemon with agent control. The foreman spawns shells and types
    into them, so the daemon needs the write routes:
@@ -57,6 +57,15 @@ You do three things once.
    `kitterm round guard` when `KITTERM_ROUND_GUARD=1`; no-op outside kitterm).
    For Claude Code, `PermissionRequest` holds a dialog until answered in
    `/sessions`.
+
+4. Start a foreman for a scope directory:
+
+   ```
+   kitterm foreman start <scope> [--agent agy|gemini|claude]
+   ```
+
+   It opens the foreman's pane and starts the agent on the `foreman-loop`
+   skill; `docs/control-plane.md` gives the refusals.
 
 ## The tools
 
@@ -101,9 +110,8 @@ vocabulary:
 - `exited` — the shell is gone; the records still read.
 - `unknown` — a new shell, or one with no shell-integration marks.
 
-A crew agent needs `kitterm hooks install` (Antigravity CLI),
-`kitterm hooks install --agent gemini` (Gemini CLI), or `kitterm hooks`
-(Claude Code) for `needs-input`, `needs-approval`, and `completed`; `working`
+A crew agent needs the hooks of "Set up", step 3, for `needs-input`,
+`needs-approval`, and `completed`; `working`
 comes from `PreInvocation`/`PreToolUse` (`BeforeAgent`/`BeforeTool` on Gemini).
 A session with no hooks still reports `working`, `idle`, `failed`, and `exited`
 from its shell-integration marks.
@@ -286,29 +294,21 @@ process. A restart costs every crew agent its run; an in-place upgrade
 
 ## Crew conventions
 
-Use labels so a fleet of sessions stays attributable.
-
 - `crew:<name>` groups the sessions one foreman manages.
 - `task:<slug>` names the piece of work a session owns.
 - `traceparent:<w3c>` passes a trace context through, so a session's commands
   correlate with a span you own. kitterm emits no traces itself.
 
-Filter the fleet by any label: `list_sessions label="crew:alpha"`.
-
 The goal loop reserves keys of its own; the Labels table in
-`docs/goals/LOOP.md` is the one list of them. `kitterm round open` sets them
-on every crew session it spawns for a round. The foreman's own pane carries
+`docs/goals/LOOP.md` is the one list of them. The foreman's own pane carries
 `crew:foreman`; the fleet view pins that session above the project cards and
 reads "no foreman running" when none exists.
 
 ## What a human sees
 
 Open `/sessions` from any device. The fleet view shows every crew session with
-its typed state, its name, and its last command. It repaints the instant a
-session changes — it holds an event long-poll, not only a timer. A blocked
-approval sits at the top of the page, so you answer it from a phone. This is
-the same truth the foreman reads, so you and the foreman never disagree about
-what a session is doing. A registered project's card also shows every goal
+its typed state, its name, and its last command. A blocked
+approval sits at the top of the page, so you answer it from a phone. A registered project's card also shows every goal
 folder under its `docs/goals/`: an `active` goal expanded with its title and
 slug, `round N of M`, its status, the next action, a link to the proposals
 waiting on you, and a link to the latest round record; a `waiting`,
@@ -319,17 +319,13 @@ under that goal's sub-header with its round; a label no folder carries reads
 
 ## Example skills
 
-`examples/foreman/` holds reference foreman skills (defaulting to Gemini CLI
-with Gemini Neon; Claude Code remains supported):
-
-- `foreman-loop.md` — the standing foreman: the procedure of the goal loop.
-- `review-crew.md` — spawn a review session per dimension, collect the notes.
-- `triage.md` — reproduce a bug in its own session, confirm the root cause.
-
-`kitterm skills install` writes each of them to `~/.gemini/skills/<name>/SKILL.md`
-(pass `--agent claude` for `~/.claude/skills`, or `--dir <path>` for any
-directory), plus `crew-policy.toml` (Gemini CLI `--policy`) and
-`crew-settings.json` (Claude Code `--settings`) beside `foreman-loop`
-(`docs/control-plane.md`). It prints one line per file: `wrote`, `updated`, or
-`unchanged`. `kitterm skills list` prints the names and descriptions. The binary
-embeds the files, so the installed skills match the release that installed them.
+`examples/foreman/` holds three skill sources:
+`foreman-loop.md`, `review-crew.md` and `triage.md`. A source is not a
+usable skill: the markers `{{agy}}`, `{{gemini}}`, `{{claude}}` and
+`{{all}}` bound the text of one agent.
+`kitterm skills install [--agent agy|gemini|claude]` writes the usable
+skill, the variant that starts that agent, as `<dir>/<name>/SKILL.md`:
+`agy` (the default) in `~/.gemini/config/skills`, `gemini` in
+`~/.gemini/skills`, `claude` in `~/.claude/skills`, or `--dir <path>`.
+`docs/control-plane.md` gives the support files, `kitterm skills list`,
+and `skills check` and `skills update`, which `kitterm upgrade` runs.

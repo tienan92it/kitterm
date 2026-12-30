@@ -243,6 +243,9 @@ enum KittermMain {
               kitterm screen-state samples [--print N] [--json] [--clear]
                                       # list the captured screens, print one, or
                                       # remove them all
+              kitterm foreman start SCOPE [--agent agy|gemini|claude] [--port N] [--json]
+                                      # open one pane for a foreman of the
+                                      # scope directory and start the agent
               kitterm foreman catch-up [--scope PATH] [--json]
                                       # what a new foreman reads first, for one
                                       # scope (default: the working directory)
@@ -270,6 +273,9 @@ enum KittermMain {
                                       # force push, kitterm start|stop|restart
               kitterm skills install [--agent agy|gemini|claude] [--dir DIR] | list
                                       # write the foreman skills into ~/.gemini/config/skills (default), ~/.gemini/skills, or ~/.claude/skills
+              kitterm skills check|update [--agent agy|gemini|claude] [--dir DIR]
+                                      # name each installed skill file as current, behind, edited
+                                      # or missing; update rewrites the files that are behind
               kitterm statusline install [--agent claude|agy] [--dir DIR] | print [--agent claude|agy]
                                       # wrap Claude Code or Antigravity CLI statusline so it posts
                                       # the quota (and agy tool confirmations) to the daemon
@@ -347,6 +353,16 @@ enum KittermMain {
             totals per goal; --json prints the same numbers unrounded. None
             needs the project registered.
 
+            foreman start opens one pane named foreman in the scope
+            directory, with the labels crew:foreman and scope:<real path>,
+            and types the line that starts the agent (default agy) on the
+            foreman-loop skill. It prints the session id, the scope and the
+            pane's URL. It opens nothing and exits 1 when a live foreman
+            holds the scope, a directory above it or a directory under it,
+            when the scope is not a directory or cannot be a label value
+            (no space), or when the daemon does not answer or runs with no
+            --agent-control.
+
             foreman catch-up prints the work of the foreman before this one,
             for the projects whose root is the scope directory or under it:
             the predecessor (the newest live or archived session labelled
@@ -377,7 +393,8 @@ enum KittermMain {
 
             round open does every step of a round before the crew's prompt.
             It refuses while a session that has not exited carries
-            crew:SLUG. It then takes the base branch (origin/HEAD, else main,
+            crew:SLUG, and it refuses the slug foreman, which names a
+            foreman's own pane. It then takes the base branch (origin/HEAD, else main,
             else master), the branch goal/SLUG (chore/SLUG with --chore) from
             origin/BASE, and the worktree ROOT/.claude/worktrees/SLUG. The
             round is the highest rounds/NNN.md of the goal folder plus one,
@@ -421,9 +438,24 @@ enum KittermMain {
 
             skills install writes the reference foreman skills under
             examples/foreman/ (foreman-loop, review-crew, triage) to
-            <dir>/<name>/SKILL.md, default ~/.claude/skills, and prints one
-            line per file: wrote, updated, or unchanged. skills list prints
-            each skill's name and description.
+            <dir>/<name>/SKILL.md, and prints one line per file: wrote,
+            updated, or unchanged. --agent picks the variant, which starts
+            crews with that agent, and the default directory: agy (the
+            default) ~/.gemini/config/skills, gemini ~/.gemini/skills,
+            claude ~/.claude/skills. --dir alone writes the agy variant.
+            skills list prints each skill's name and description.
+            skills check writes nothing and prints one line per installed
+            file: current, behind (a text an older kitterm wrote), edited or
+            missing, then the path. With no --agent and no --dir it covers
+            each of the three default directories that holds a kitterm skill.
+            --dir alone takes the agent whose default directory it is; for
+            any other directory check and update exit 2 and ask for --agent.
+            skills update rewrites each behind file, leaves an edited file
+            and names it, and installs no skill that is missing. A symlink,
+            or a file that cannot be read, reads edited with the reason:
+            update never writes one. A write that fails prints failed, the
+            path and the reason; the run goes on and then exits 1. kitterm
+            upgrade runs the new build's skills update after the installer.
 
             Session profiles (~/.kitterm/profiles.json) name connect commands
             run at session start — open /?profile=<name> or use /sessions:
@@ -1268,13 +1300,20 @@ enum KittermMain {
             )
         }
 
+        // Before any return below, so it also runs with no daemon and when the
+        // staged version is the one that runs already.
+        let skillsWritten = SkillsUpgradeStep.run(
+            binary: prefix.appendingPathComponent("bin/kitterm"),
+            out: { print($0) }, err: { writeError($0 + "\n") }
+        )
+
         let staged = installedVersion() ?? "unknown"
         guard let runningBefore else {
             print("kitterm \(staged) installed; no daemon was running, so the next start uses it")
             return
         }
         if runningBefore == staged {
-            print("kitterm \(staged) is already the newest release — nothing changed")
+            print(SkillsUpgradeStep.alreadyNewest(version: staged, skillsWritten: skillsWritten))
             return
         }
 
