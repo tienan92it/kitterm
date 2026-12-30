@@ -1,0 +1,1 @@
+- 2026-12-30 · the price table knows `claude-opus-5-6` and `claude-sonnet-5-6`, and every other Claude rate was read again: a real Opus 5.6 session that showed $0.00 now shows ~$41.53 (claude-sonnet-5-5) · PR #231 · Cost: $0.42 · 861k in (91% cached) · 4k out · 1h 15m
