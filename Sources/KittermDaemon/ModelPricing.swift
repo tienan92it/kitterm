@@ -45,6 +45,7 @@ public struct ModelPricing: Equatable, Sendable {
         "mythos-5-1": ModelPricing(input: 10, cacheWrite5m: 12.5, cacheWrite1h: 20, cacheRead: 0.25, output: 50),
         "fable-5": ModelPricing(input: 10, cacheWrite5m: 12.5, cacheWrite1h: 20, cacheRead: 1, output: 50),
         "mythos-5": ModelPricing(input: 10, cacheWrite5m: 12.5, cacheWrite1h: 20, cacheRead: 1, output: 50),
+        "opus-5-6": ModelPricing(input: 4, cacheWrite5m: 5, cacheWrite1h: 8, cacheRead: 0.2, output: 20),
         "opus-5-5": ModelPricing(input: 4, cacheWrite5m: 5, cacheWrite1h: 8, cacheRead: 0.2, output: 20),
         "opus-5": ModelPricing(input: 5, cacheWrite5m: 6.25, cacheWrite1h: 10, cacheRead: 0.5, output: 25),
         "opus-4-8": ModelPricing(input: 5, cacheWrite5m: 6.25, cacheWrite1h: 10, cacheRead: 0.5, output: 25),
@@ -53,6 +54,7 @@ public struct ModelPricing: Equatable, Sendable {
         "opus-4-5": ModelPricing(input: 5, cacheWrite5m: 6.25, cacheWrite1h: 10, cacheRead: 0.5, output: 25),
         "opus-4-1": ModelPricing(input: 15, cacheWrite5m: 18.75, cacheWrite1h: 30, cacheRead: 1.5, output: 75),
         "opus-4": ModelPricing(input: 15, cacheWrite5m: 18.75, cacheWrite1h: 30, cacheRead: 1.5, output: 75),
+        "sonnet-5-6": ModelPricing(input: 2, cacheWrite5m: 2.5, cacheWrite1h: 4, cacheRead: 0.1, output: 10),
         "sonnet-5-5": ModelPricing(input: 2, cacheWrite5m: 2.5, cacheWrite1h: 4, cacheRead: 0.1, output: 10),
         "sonnet-5": ModelPricing(input: 2, cacheWrite5m: 2.5, cacheWrite1h: 4, cacheRead: 0.2, output: 10),
         "sonnet-4-6": ModelPricing(input: 3, cacheWrite5m: 3.75, cacheWrite1h: 6, cacheRead: 0.3, output: 15),
@@ -137,7 +139,7 @@ public struct ModelPricing: Equatable, Sendable {
     /// The day the rates above were read from `platform.claude.com`. The
     /// one place the date is a literal; every sentence about it, in this
     /// file or in `AGENTS.md`, names this value instead of repeating it.
-    public static let ratesReadOn = DayKey("2026-09-20")!
+    public static let ratesReadOn = DayKey("2026-12-30")!
 
     /// How many days a read table is trusted before a stale table should be
     /// read again. Chosen with the human on 2026-09-28; not a measurement.
