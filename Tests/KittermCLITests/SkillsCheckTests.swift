@@ -366,9 +366,26 @@ final class SkillsCheckTests: XCTestCase {
             ] {
                 XCTAssertTrue(upkeep.contains(sentence), "\(agent): \(sentence)")
             }
-            // Measured on Claude Code 2.1.358 alone: it reads a changed SKILL.md again.
-            XCTAssertEqual(upkeep.contains("invoke this skill again"), agent == .claude, "\(agent)")
+            // The first load after an install can return the old text, so the claude
+            // foreman reads the file on disk and follows it.
+            XCTAssertEqual(
+                upkeep.contains("invoke this skill again, read its `SKILL.md`, and follow that file."),
+                agent == .claude, "\(agent)")
+            XCTAssertFalse(upkeep.contains("Claude Code then reads the new text"), "\(agent)")
             XCTAssertEqual(upkeep.contains("the human starts you again"), agent != .claude, "\(agent)")
+        }
+    }
+
+    /// The agy and gemini texts did not change: their hashes are the ones that
+    /// `SkillHistory.sinceVariants` held before the claude sentence changed.
+    func testTheAgyAndGeminiForemanLoopTextsAreUnchanged() throws {
+        let known = [
+            SkillAgent.agy: "21967ac8bca4b04e580440d2fd267c15b39847c8f15694f9f47ee43f83cf0fee",
+            SkillAgent.gemini: "ea84909ea6988c941af9a1bcf24f3f60d51e39b07ceab51d1f5600c7b0c2c866",
+        ]
+        for (agent, hash) in known {
+            let text = try ForemanSkills.render(ForemanSkills.foremanLoop, for: agent)
+            XCTAssertEqual(SkillHistory.hash(Data(text.utf8)), hash, "\(agent)")
         }
     }
 }
