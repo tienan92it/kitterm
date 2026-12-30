@@ -56,6 +56,16 @@ final class ModelPricingTests: XCTestCase {
         XCTAssertEqual(ModelPricing.rates(for: "claude-mythos-5-2"), want)
     }
 
+    func testOpus56Rates() {
+        let want = ModelPricing(input: 4, cacheWrite5m: 5, cacheWrite1h: 8, cacheRead: 0.2, output: 20)
+        XCTAssertEqual(ModelPricing.rates(for: "claude-opus-5-6"), want)
+    }
+
+    func testSonnet56Rates() {
+        let want = ModelPricing(input: 2, cacheWrite5m: 2.5, cacheWrite1h: 4, cacheRead: 0.1, output: 10)
+        XCTAssertEqual(ModelPricing.rates(for: "claude-sonnet-5-6"), want)
+    }
+
     func testOpus55Rates() {
         let want = ModelPricing(input: 4, cacheWrite5m: 5, cacheWrite1h: 8, cacheRead: 0.2, output: 20)
         XCTAssertEqual(ModelPricing.rates(for: "claude-opus-5-5"), want)
