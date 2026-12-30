@@ -101,6 +101,27 @@ This file holds the section `AGENTS.md` carried until 2026-11-10 (goal `lean-con
   pane gets no `KITTERM_ROUND_GUARD` and no crew settings file: those bound a
   crew. The command prints `session`, `scope`, `url` and `agent`, one line
   each, or one object with `--json`.
+  The command then reads the pane's screen each 0.25 s for 10 s at most
+  (`StartLook.standard`), with `ScreenStateReport.read`, the read of the
+  `screen_state` tool. It sends the pane no input and has no flag that
+  skips the agent's trust question. The pane is open in each of the three
+  results, so the exit code is 0:
+  - `trust-dialog`: the agent asks whether it can trust the folder, and does
+    not load the skill before the person answers. The command prints
+    `state    the agent waits for your answer to its trust question about
+    this folder; answer it in the pane at <url>`, on one line;
+  - `working`, `waiting-on-own-job` or `permission-dialog`, or a prompt
+    state on two reads in a row: the agent runs. The command returns at
+    once and prints no fifth line. One prompt state is not enough, because
+    a trust question that is half drawn can read as a prompt;
+  - no such state in the time, or reads that fail: the command prints
+    `state    not known: the pane showed no known agent screen in 10 s;
+    look at the pane at <url>`, on one line. This line is no verdict on
+    the agent: the agent can be slow, absent from `PATH`, or on a screen
+    that `ScreenState` has no rule for.
+
+  With `--json` the object gets one more field, `state`, with the value
+  `trust-question`, `running` or `unknown`.
   It refuses, prints `foreman start: <reason>` and `nothing changed`, and
   exits 1 in these cases:
   - a live session that `ForemanCommand.isForeman` accepts claims the scope,
@@ -113,7 +134,8 @@ This file holds the section `AGENTS.md` carried until 2026-11-10 (goal `lean-con
     `0-9` and `. _ - : /`, so no space);
   - the daemon does not answer, or runs with no `--agent-control`.
 
-  `ForemanStartTests` proves each case with a scratch daemon in process.
+  `ForemanStartTests` proves each case with a scratch daemon in process, and
+  `ForemanStartScreenTests` proves the three results of the look.
 - `ForemanCommand.isForeman` reads a session's labels: `crew:foreman` is a
   foreman. `crew:foreman-<anything>`, the label of a pane from before
   `foreman start`, is a foreman only when the session is no crew: it has no
