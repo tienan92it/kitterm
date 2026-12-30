@@ -185,6 +185,11 @@ decision moves to `docs/adr/`.
   run `Web/terminal/node_modules/.bin/{tsc,vite,vitest}`. (2026-09-04)
 - `swift test` runs on macOS only; seven test files use `Bundle(for:)`.
   Linux CI runs `swift build`. (2026-09-04)
+- A local `swift test` can print one total for each test bundle, and the
+  last total covers `KittermCLITests` only: a crew read `Executed 442
+  tests` through `tail` and reported it as the full suite, which CI counts
+  as 1,617. Read the exit code of `swift test`, not the last total.
+  (2026-12-30, `price-current-models`)
 - `KittermBench` `TUI-redraw` is flaky when it races shell startup;
   re-run before treating a low byte count as a regression. (2026-09-04)
 - `Tests/KittermCLITests/MCPToolsTests.swift` pins the MCP tool count;
