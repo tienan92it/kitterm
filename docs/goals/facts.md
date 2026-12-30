@@ -271,6 +271,14 @@ decision moves to `docs/adr/`.
 
 ## Crew pane
 
+- A pane's login shell sets `PATH` again, so a fake agent that sits first
+  on the daemon's `PATH` does not start: the real one does. A real `agy`
+  updates itself in the background when it starts (1.5.30 to 1.6.6). For a
+  fake agent, give the daemon a `SHELL` wrapper that sets the pane's `PATH`
+  last, and run `command -v <agent>` in a pane first (2026-12-30, PR #230).
+- On folders new to the agent, `foreman start` found the real trust
+  question of `claude` 2.1.358 in 0.55 s and 0.29 s, and of `agy` in 2.59 s.
+  `gemini` is not measured (2026-12-30, PR #230).
 - A running `claude` reads a changed `SKILL.md` when the skill is invoked
   again, by `/name` and by the Skill tool. Measured on Claude Code 2.1.358
   with one `claude -p --input-format stream-json` process and a scratch

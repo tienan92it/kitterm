@@ -19,6 +19,70 @@ enum ScreenStateReport {
         let rows: Int
     }
 
+    /// One read of a pane: the answer and the `foregroundProgram` it used.
+    struct Reading {
+        let answer: Answer
+        let foregroundProgram: String?
+    }
+
+    /// Why `read` gave no answer.
+    enum ReadFailure: Error, Equatable {
+        /// The arguments name no session; the reason, when the tool gave one.
+        case badArguments(String?)
+        /// The daemon answered outside 2xx, with this body.
+        case status(Int, String)
+        case unreachable(String)
+        /// The output route gave no pane size (an old daemon).
+        case missingSize
+    }
+
+    /// The whole read behind `screen_state`: the session row first, for
+    /// `foregroundProgram`, then the output route `read_screen` reads, then
+    /// the rules. Two requests to the daemon, and no other I/O. The MCP
+    /// bridge and `kitterm foreman start` both read a pane with it.
+    static func read(arguments: [String: Any], client: MCPHTTPClient, timeout: TimeInterval = 320)
+        -> Result<Reading, ReadFailure>
+    {
+        let sessionCall: MCPTools.Call
+        let screenCall: MCPTools.Call
+        do {
+            sessionCall = try MCPTools.call(named: "get_session", arguments: arguments)
+            screenCall = try MCPTools.call(named: "screen_state", arguments: arguments)
+        } catch let MCPTools.ToolError.badArguments(reason) {
+            return .failure(.badArguments(reason))
+        } catch {
+            return .failure(.badArguments(nil))
+        }
+
+        let foregroundProgram: String?
+        switch client.send(sessionCall, timeout: timeout) {
+        case .success(let status, _, let data):
+            guard (200..<300).contains(status) else {
+                return .failure(.status(status, String(decoding: data, as: UTF8.self)))
+            }
+            let row = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+            foregroundProgram = row?["foregroundProgram"] as? String
+        case .failure(let reason):
+            return .failure(.unreachable(reason))
+        }
+
+        let options = screenCall.screen ?? MCPTools.ScreenOptions(styles: true)
+        switch client.send(screenCall, timeout: timeout) {
+        case .success(let status, let headers, let data):
+            guard (200..<300).contains(status) else {
+                return .failure(.status(status, String(decoding: data, as: UTF8.self)))
+            }
+            guard let answer = try? answer(
+                data: data, headers: headers, options: options, foregroundProgram: foregroundProgram
+            ) else {
+                return .failure(.missingSize)
+            }
+            return .success(Reading(answer: answer, foregroundProgram: foregroundProgram))
+        case .failure(let reason):
+            return .failure(.unreachable(reason))
+        }
+    }
+
     static func text(
         data: Data,
         headers: [String: String],

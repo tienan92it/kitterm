@@ -82,7 +82,7 @@ enum KittermMain {
             case "screen-state":
                 try ScreenStateCommand.run(args.dropFirst())
             case "foreman":
-                try ForemanCommand.run(args.dropFirst())
+                try ForemanCommand.runFromCommandLine(args.dropFirst())
             case "round" where args.dropFirst().first == "guard":
                 exit(RoundGuard.run(
                     Array(args.dropFirst(2)), input: { FileHandle.standardInput.readDataToEndOfFile() },
@@ -357,7 +357,12 @@ enum KittermMain {
             directory, with the labels crew:foreman and scope:<real path>,
             and types the line that starts the agent (default agy) on the
             foreman-loop skill. It prints the session id, the scope and the
-            pane's URL. It opens nothing and exits 1 when a live foreman
+            pane's URL. It then reads the pane's screen for 10 s at most and
+            types nothing: when the agent asks whether it can trust the
+            folder, one more line says that the agent waits for your answer
+            in the pane; when the pane shows no known agent screen in that
+            time, one more line says so. The pane is open in both cases and
+            the exit code is 0. It opens nothing and exits 1 when a live foreman
             holds the scope, a directory above it or a directory under it,
             when the scope is not a directory or cannot be a label value
             (no space), or when the daemon does not answer or runs with no

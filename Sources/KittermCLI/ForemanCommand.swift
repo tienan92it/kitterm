@@ -34,13 +34,22 @@ enum ForemanCommand {
     [--since <seq>] [--epoch <id>] [--heartbeat <seconds>] [--timeout <seconds>] [--port <n>] [--quiet-working] [--json]
     """
 
-    /// Run one subcommand. `out` takes every line meant for stdout.
-    static func run<S: Sequence>(_ args: S, out: (String) -> Void = { print($0) }) throws
+    /// The command line's entry: `start` looks at the new pane for
+    /// `StartLook.standard`.
+    static func runFromCommandLine<S: Sequence>(_ args: S, out: (String) -> Void = { print($0) }) throws
     where S.Element == String {
+        try run(args, startLook: .standard, out: out)
+    }
+
+    /// Run one subcommand. `out` takes every line meant for stdout.
+    /// `startLook` nil makes `start` open the pane and not look at it.
+    static func run<S: Sequence>(
+        _ args: S, startLook: StartLook? = nil, out: (String) -> Void = { print($0) }
+    ) throws where S.Element == String {
         let array = Array(args)
         switch array.first {
         case "start":
-            try start(Array(array.dropFirst()), out: out)
+            try start(Array(array.dropFirst()), look: startLook, out: out)
         case "catch-up":
             try catchUp(Array(array.dropFirst()), out: out)
         case "watch":

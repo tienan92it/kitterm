@@ -124,78 +124,31 @@ enum MCPBridge {
         }
     }
 
-    /// `screen_state`: the session row first, for `foregroundProgram`, then
-    /// the same output route `read_screen` reads. Two requests, never a
-    /// network call outside the daemon.
+    /// `screen_state`: `ScreenStateReport.read` makes the two requests; the
+    /// log line and the capture of an `unknown` screen follow the response.
     private static func handleScreenState(id: Any?, arguments: [String: Any], client: MCPHTTPClient) {
-        let sessionCall: MCPTools.Call
-        let screenCall: MCPTools.Call
-        do {
-            sessionCall = try MCPTools.call(named: "get_session", arguments: arguments)
-            screenCall = try MCPTools.call(named: "screen_state", arguments: arguments)
-        } catch let MCPTools.ToolError.badArguments(reason) {
-            respond(id: id, result: toolResult(text: "invalid arguments: \(reason)", isError: true))
-            return
-        } catch {
-            respond(id: id, result: toolResult(text: "invalid arguments", isError: true))
-            return
-        }
-
-        let foregroundProgram: String?
-        switch client.send(sessionCall) {
-        case .success(let status, _, let data):
-            guard (200..<300).contains(status) else {
-                let body = String(decoding: data, as: UTF8.self)
-                respond(id: id, result: toolResult(text: body.isEmpty ? "(\(status))" : body, isError: true))
-                return
-            }
-            let row = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-            foregroundProgram = row?["foregroundProgram"] as? String
-        case .failure(let reason):
-            respond(
-                id: id,
-                result: toolResult(
-                    text: "cannot reach the kitterm daemon: \(reason). Is it running? (kitterm status)",
-                    isError: true
-                )
+        switch ScreenStateReport.read(arguments: arguments, client: client) {
+        case .success(let reading):
+            let answer = reading.answer
+            respond(id: id, result: toolResult(text: answer.text, isError: false))
+            logScreenState(session: arguments["session"] as? String, answer: answer.text)
+            captureUnknownScreen(
+                session: arguments["session"] as? String, answer: answer,
+                foregroundProgram: reading.foregroundProgram
             )
-            return
-        }
-
-        guard let screenOptions = screenCall.screen else { return }  // always set above
-        switch client.send(screenCall) {
-        case .success(let status, let headers, let data):
-            guard (200..<300).contains(status) else {
-                let body = String(decoding: data, as: UTF8.self)
-                respond(id: id, result: toolResult(text: body.isEmpty ? "(\(status))" : body, isError: true))
-                return
+        case .failure(let failure):
+            let text: String
+            switch failure {
+            case .badArguments(let reason):
+                text = reason.map { "invalid arguments: \($0)" } ?? "invalid arguments"
+            case .status(let status, let body):
+                text = body.isEmpty ? "(\(status))" : body
+            case .unreachable(let reason):
+                text = "cannot reach the kitterm daemon: \(reason). Is it running? (kitterm status)"
+            case .missingSize:
+                text = "the daemon did not report the pane size; upgrade kitterm (kitterm upgrade)"
             }
-            do {
-                let answer = try ScreenStateReport.answer(
-                    data: data, headers: headers, options: screenOptions, foregroundProgram: foregroundProgram
-                )
-                respond(id: id, result: toolResult(text: answer.text, isError: false))
-                logScreenState(session: arguments["session"] as? String, answer: answer.text)
-                captureUnknownScreen(
-                    session: arguments["session"] as? String, answer: answer, foregroundProgram: foregroundProgram
-                )
-            } catch {
-                respond(
-                    id: id,
-                    result: toolResult(
-                        text: "the daemon did not report the pane size; upgrade kitterm (kitterm upgrade)",
-                        isError: true
-                    )
-                )
-            }
-        case .failure(let reason):
-            respond(
-                id: id,
-                result: toolResult(
-                    text: "cannot reach the kitterm daemon: \(reason). Is it running? (kitterm status)",
-                    isError: true
-                )
-            )
+            respond(id: id, result: toolResult(text: text, isError: true))
         }
     }
 
