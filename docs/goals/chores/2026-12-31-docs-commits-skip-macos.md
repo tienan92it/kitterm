@@ -1,0 +1,1 @@
+- 2026-12-31 · a push that changes only the goal documents, on top of a green sha, skips the two macOS jobs of CI, and the 19 test classes that check those documents run on Linux on every push (153 tests, 28 s): a record commit no longer waits for a macOS machine (claude-fable-5-2) · PR #232 · Cost: $5.32 · 5396k in (97% cached) · 49k out · 0h 58m
