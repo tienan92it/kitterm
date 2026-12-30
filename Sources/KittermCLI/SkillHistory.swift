@@ -89,6 +89,7 @@ enum SkillHistory {
             "21967ac8bca4b04e580440d2fd267c15b39847c8f15694f9f47ee43f83cf0fee",  // agy
             "ea84909ea6988c941af9a1bcf24f3f60d51e39b07ceab51d1f5600c7b0c2c866",  // gemini
             "c11a033fddb7f147fadb7d64b834adfb8d53e9421156d78658a1d84a0c23dfdf",  // claude
+            "8946785b45bccfd9ff2a00b3a15ed6bdb70abf0752f9d6b6d3b7c0527d09be73",  // claude, reads SKILL.md after the reload
         ],
         "review-crew/SKILL.md": [
             "3b6fb2133a070a4bd943160154c77c46fa92935cc4ab6f669f6e48c660a714e1",  // agy

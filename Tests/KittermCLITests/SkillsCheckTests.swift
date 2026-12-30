@@ -366,8 +366,12 @@ final class SkillsCheckTests: XCTestCase {
             ] {
                 XCTAssertTrue(upkeep.contains(sentence), "\(agent): \(sentence)")
             }
-            // Measured on Claude Code 2.1.358 alone: it reads a changed SKILL.md again.
-            XCTAssertEqual(upkeep.contains("invoke this skill again"), agent == .claude, "\(agent)")
+            // The first load after an install can return the old text, so the claude
+            // foreman reads the file on disk and follows it.
+            XCTAssertEqual(
+                upkeep.contains("invoke this skill again, read its `SKILL.md`, and follow that file."),
+                agent == .claude, "\(agent)")
+            XCTAssertFalse(upkeep.contains("Claude Code then reads the new text"), "\(agent)")
             XCTAssertEqual(upkeep.contains("the human starts you again"), agent != .claude, "\(agent)")
         }
     }

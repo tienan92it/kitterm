@@ -149,7 +149,7 @@ Run `kitterm skills check` now and again before each round. On `behind`,
 tell the human to run `kitterm skills update`. On `edited`, name the file
 and tell the human that `kitterm skills install --agent <agent>` overwrites
 the edits. After either command,
-{{claude}}invoke this skill again: Claude Code then reads the new text.
+{{claude}}invoke this skill again, read its `SKILL.md`, and follow that file.
 {{agy,gemini}}the human starts you again.
 {{all}}
 Run `kitterm round guard --check`. Any answer but `kitterm round guard:
