@@ -21,6 +21,16 @@ decision moves to `docs/adr/`.
   it as a red floor. It happened on `6d93359` and `942ed4b`, and the next
   push got its runners (2026-12-29, `foreman-consistency` round 1). On
   `5b18e77` the `test` job needed two `gh run rerun <id> --failed` (round 2).
+- A push to an open pull request that changes only `docs/goals/` skips the
+  `macos-15` jobs when both were green on the sha before and `main` is
+  inside that sha; `scripts/ci-scope.sh` decides, and any doubt runs
+  everything. A second push of documents runs everything again, because a
+  skipped job is not green: put the facts and the record in one push
+  (2026-12-31, `docs-commits-skip-macos`).
+- Access times show which test reads which document: `touch -a` the files
+  to an old time, run one test class, then `find <dir> -anewer <marker>`.
+  A loop over every class also starts the real `claude` of
+  `ClaudePromptSubmitTests` (2026-12-31, `docs-commits-skip-macos`).
 - GitHub can cancel the `macos` job of the release workflow before a
   runner takes it ("The job was not acquired by Runner of type hosted
   even after multiple attempts"), and `publish` is then skipped. The tag
