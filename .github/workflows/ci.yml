@@ -6,7 +6,61 @@ on:
   pull_request:
 
 jobs:
+  # A push that changes only files under docs/goals/, on top of a sha whose
+  # `test` and `release-build` were green, gives `docs`, and the two macOS
+  # jobs are skipped: the tests that read those documents run in
+  # `linux-build`. Every other case gives `full` (scripts/ci-scope.sh).
+  # The job runs only for a push to an open pull request. On a push to main
+  # and on a new pull request it is skipped, and the macOS jobs run.
+  scope:
+    if: github.event_name == 'pull_request' && github.event.action == 'synchronize'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scope
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BEFORE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          # After a force push the sha before is not in the fetched history.
+          git fetch --quiet --no-tags origin "$BEFORE" || true
+
+          # `success` only when at least one check run with this name is on
+          # the sha before, each one comes from GitHub Actions, and each one
+          # concluded `success`. An API error or no check run gives an empty
+          # value, and the script then says `full`.
+          conclusion() {
+            gh api "repos/$REPO/commits/$BEFORE/check-runs?check_name=$1&filter=latest&per_page=100" \
+              --jq '.check_runs | if length > 0 and all(.[]; .app.slug == "github-actions" and .conclusion == "success") then "success" else "" end' \
+              2>/dev/null || true
+          }
+          TEST_RESULT="$(conclusion test)"
+          RELEASE_BUILD_RESULT="$(conclusion release-build)"
+          [ "$TEST_RESULT" = success ] || TEST_RESULT=""
+          [ "$RELEASE_BUILD_RESULT" = success ] || RELEASE_BUILD_RESULT=""
+          export TEST_RESULT RELEASE_BUILD_RESULT
+
+          SCOPE="$(./scripts/ci-scope.sh "$BEFORE" "$HEAD_SHA" "origin/$BASE_REF")" || SCOPE=full
+          [ "$SCOPE" = docs ] || SCOPE=full
+          echo "scope=$SCOPE" >> "$GITHUB_OUTPUT"
+          echo "scope: $SCOPE"
+
   test:
+    # Runs unless `scope` says `docs`: also when `scope` is skipped or fails.
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.scope != 'docs' }}
     # arm64 runner with Xcode 16 (Swift 6), matching release.yml.
     runs-on: macos-15
     steps:
@@ -35,6 +89,9 @@ jobs:
   # CI builds debug only, so a release-only compiler crash (PR #211) reached
   # main. Same runner and toolchain as the test job.
   release-build:
+    # Runs unless `scope` says `docs`: also when `scope` is skipped or fails.
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.scope != 'docs' }}
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -61,11 +118,12 @@ jobs:
 
   # The daemon ships to Linux containers, so a Darwin-only import or an
   # unavailable Foundation type has to fail here rather than in someone's box.
-  # Compile only: `--build-tests` compiles every test target too, so a test
-  # that uses an API the Linux toolchain lacks fails here and not on the
-  # first Linux machine that builds the tests. Nothing runs: 35 test files
-  # use Bundle(for:), which corelibs-XCTest does not have, so `swift test`
-  # cannot run on Linux (`docs/goals/linux-tests-compile/goal.md`).
+  # `--build-tests` compiles every test target too, so a test that uses an
+  # API the Linux toolchain lacks fails here and not on the first Linux
+  # machine that builds the tests. The whole suite does not run on Linux
+  # (`docs/goals/linux-tests-compile/goal.md`). The test classes that read
+  # this repository's docs/goals/ do run, on every run: they are the proof
+  # of a push that `scope` calls `docs` (the list is in scripts/ci-scope.sh).
   linux-build:
     runs-on: ubuntu-24.04
     container: swift:6.1
@@ -79,3 +137,7 @@ jobs:
 
       - name: Swift build
         run: swift build --build-tests
+
+      # Word splitting is intended: each word is one `swift test` argument.
+      - name: Document tests
+        run: swift test --skip-build $(./scripts/ci-scope.sh --linux-tests)
