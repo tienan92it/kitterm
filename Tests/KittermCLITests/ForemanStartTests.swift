@@ -60,6 +60,7 @@ final class ForemanStartTests: XCTestCase {
 
         let lines = try start([scope])
 
+        try waitForCwd(scope)
         let rows = try liveRows()
         XCTAssertEqual(rows.count, 1)
         let row = try XCTUnwrap(rows.first)
@@ -162,6 +163,7 @@ final class ForemanStartTests: XCTestCase {
     func testAnOldForemanPaneWithNoScopeLabelHoldsItsCwd() throws {
         let alpha = try directory("work/alpha")
         try spawn(name: "foreman-kitterm", cwd: alpha, labels: ["crew": "foreman-kitterm"])
+        try waitForCwd(alpha)
 
         XCTAssertThrowsError(try start([alpha])) { error in
             XCTAssertTrue(error.localizedDescription.contains("with the scope \(alpha)"), error.localizedDescription)
@@ -345,6 +347,21 @@ final class ForemanStartTests: XCTestCase {
 
     private func liveRows() throws -> [[String: Any]] {
         try RoundCommand.sessions(MCPHTTPClient(port: port)).get().filter(RoundCommand.isLive)
+    }
+
+    /// The spawn helper changes into the pane's directory after `posix_spawn`,
+    /// so a new pane reports the daemon's own directory for its first moments.
+    /// Waits until a live pane reports `scope` as its cwd; fails after 5 s.
+    private func waitForCwd(_ scope: String) throws {
+        let deadline = Date().addingTimeInterval(5)
+        repeat {
+            let reached = try liveRows().contains {
+                ($0["cwd"] as? String).map(ProjectStore.canonicalRoot) == scope
+            }
+            if reached { return }
+            usleep(50_000)
+        } while Date() < deadline
+        XCTFail("no live pane reached the cwd \(scope) within 5 s")
     }
 
     /// A session the test opens itself, as `round open` or a hand does.

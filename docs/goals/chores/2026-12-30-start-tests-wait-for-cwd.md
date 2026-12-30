@@ -1,0 +1,1 @@
+- 2026-12-30 · two tests of `kitterm foreman start` wait until the new pane is in its folder: a pane reports the folder of the daemon for its first moments, and CI on `main` failed on that twice; `ForemanStartTests` passed 10 of 10 local runs (claude-sonnet-5-5) · PR #227 · Cost: $0.53 · 1583k in (95% cached) · 6k out · 0h 58m

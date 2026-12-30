@@ -10,6 +10,11 @@ decision moves to `docs/adr/`.
 
 ## Toolchain
 
+- `swift build --build-tests --sanitize=thread --scratch-path <dir> -j 4`
+  took 85 seconds, and `swift test --skip-build` with the same flags and a
+  `--filter` names a data race by file and line. It found in one run the
+  cause of a signal 11 that 90 plain runs did not repeat (2026-12-30, PR
+  #228).
 - GitHub also cancels the `macos-15` jobs of `ci.yml` after 15 minutes when
   no runner takes them: the conclusion is `cancelled`, no step ran, and
   `gh pr checks` shows `fail`. Read the job's annotations before you treat
@@ -187,6 +192,11 @@ decision moves to `docs/adr/`.
 
 ## Daemon and API
 
+- A new pane reports the folder of the daemon for its first moments, because
+  `kitterm-spawn-helper` changes the directory after `posix_spawn`. On
+  v0.56.0, 22 of 40 new panes did so at the first `GET /api/sessions`, and 0
+  of 40 after one second. A test waits for the folder before it reads `cwd`
+  (2026-12-30, PR #227).
 - Two `TIOCSWINSZ` writes with no pause between them coalesce into one
   `SIGWINCH` that reports the old size, so a full-screen program repaints
   nothing (0 bytes in 4 runs against an idle `claude` at 120x32). Writes
