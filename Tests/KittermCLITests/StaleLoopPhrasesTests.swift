@@ -22,15 +22,9 @@ final class StaleLoopPhrasesTests: XCTestCase {
         ("One `wait_for_events` call watches every session", "`kitterm foreman watch` in the background"),
         // The cap counted every crew session before `split-crew-limit`.
         ("count toward the cap of three", "building sessions: `LOOP.md`, \"Budget\""),
-        // Model ids the skill's model table named before Claude Code 2.1.322.
-        ("`claude-fable-5-1`", "`claude-fable-5-2`"),
-        ("`claude-sonnet-5`", "`claude-sonnet-5-6`"),
-        ("`claude-opus-5[1m]`", "`claude-opus-5-6`"),
-        ("`claude-haiku-4-5-20251001`", "`claude-haiku-5-5`"),
-        // The ids before the 5.6 models, which need no `[1m]` ending.
-        ("`claude-sonnet-5-5`", "`claude-sonnet-5-6`"),
-        ("`claude-opus-5-5`", "`claude-opus-5-6`"),
-        ("`claude-opus-5-5[1m]`", "`claude-opus-5-6`"),
+        // The table of fixed models before the default of 2026-12-31.
+        ("Pick by the task, not by habit", "the foreman's own `agentModel` (the skill, \"The model\")"),
+        ("(the default) |", "the foreman's own `agentModel` (the skill, \"The model\")"),
         // Round steps done by hand that `kitterm round open` does.
         ("gh pr create --draft --base <base> --title", "`kitterm round open` opens the draft pull request"),
         ("Write `, PR #N.` at the end of the queue item's first line", "`kitterm round open` writes the queue line"),
@@ -87,13 +81,6 @@ final class StaleLoopPhrasesTests: XCTestCase {
             for (phrase, replacedBy) in Self.stalePhrases where oneLine.contains(Self.oneLine(phrase)) {
                 XCTFail("\(name) holds the stale phrase `\(phrase)`; write \(replacedBy)")
             }
-        }
-    }
-
-    /// The model table names the current Antigravity CLI model ids (Gemini 4 Neon High default).
-    func testTheSkillNamesTheCurrentModelIds() {
-        for id in ["`gemini-4-neon-high`", "`gemini-4-hydrogen-medium`", "`gemini-4-neon-xhigh`", "`gemini-4-hydrogen-low`"] {
-            XCTAssertTrue(ForemanSkills.foremanLoop.contains(id), "the model table names \(id)")
         }
     }
 }

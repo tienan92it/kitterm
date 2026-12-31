@@ -66,10 +66,13 @@ Do this before every `send_input` into a pane that runs an interactive agent.
 
 2. Spawn one session per dimension. Give each the same diff and a different
    review criterion:
-   {{agy}}`spawn_session name="review-<dimension>" labels={crew:"review", task:"<dimension>"} input="KITTERM_ROUND_GUARD=1 agy --model gemini-4-neon-high --mode auto\n"`
-   {{gemini}}`spawn_session name="review-<dimension>" labels={crew:"review", task:"<dimension>"} input="KITTERM_ROUND_GUARD=1 gemini --model gemini-4-neon --skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml\n"`
-   {{claude}}`spawn_session name="review-<dimension>" labels={crew:"review", task:"<dimension>"} input="claude --model 'claude-fable-5-2' --settings ~/.claude/skills/foreman-loop/crew-settings.json\n"`
-   {{all}}Run "Read before you type", then `send_input` the review prompt: the diff
+   {{agy}}`spawn_session name="review-<dimension>" labels={crew:"review", task:"<dimension>"} input="KITTERM_ROUND_GUARD=1 agy --model <id> --mode auto\n"`
+   {{gemini}}`spawn_session name="review-<dimension>" labels={crew:"review", task:"<dimension>"} input="KITTERM_ROUND_GUARD=1 gemini --model <id> --skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml\n"`
+   {{claude}}`spawn_session name="review-<dimension>" labels={crew:"review", task:"<dimension>"} input="claude --model '<id>' --settings ~/.claude/skills/foreman-loop/crew-settings.json\n"`
+{{all}}   `<id>` is the `agentModel` of your own pane in `get_session`; when that
+   field is absent, leave out `--model`. Another model needs a reason from
+   the human, the project's `facts.md` or the task (`foreman-loop`, "The model").
+   Run "Read before you type", then `send_input` the review prompt: the diff
    to read, the one dimension to judge, the instruction to find issues, then
    try to refute each one and keep only the survivors, and the instruction
    to post the survivors with a note whose first line is `REVIEW <slug> r<n>: <blockers>

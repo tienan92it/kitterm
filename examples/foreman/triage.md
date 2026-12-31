@@ -61,10 +61,13 @@ Do this before every `send_input` into a pane that runs an interactive agent.
 ## Steps
 
 1. Spawn a session for the bug:
-{{agy}}   `spawn_session name="triage-<bug>" cwd="<repo>" labels={crew:"triage", task:"<bug>"} input="KITTERM_ROUND_GUARD=1 agy --model gemini-4-neon-high --mode auto\n"`
-{{gemini}}   `spawn_session name="triage-<bug>" cwd="<repo>" labels={crew:"triage", task:"<bug>"} input="KITTERM_ROUND_GUARD=1 gemini --model gemini-4-neon --skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml\n"`
-{{claude}}   `spawn_session name="triage-<bug>" cwd="<repo>" labels={crew:"triage", task:"<bug>"} input="claude --model 'claude-fable-5-2' --settings ~/.claude/skills/foreman-loop/crew-settings.json\n"`
-{{all}}
+{{agy}}   `spawn_session name="triage-<bug>" cwd="<repo>" labels={crew:"triage", task:"<bug>"} input="KITTERM_ROUND_GUARD=1 agy --model <id> --mode auto\n"`
+{{gemini}}   `spawn_session name="triage-<bug>" cwd="<repo>" labels={crew:"triage", task:"<bug>"} input="KITTERM_ROUND_GUARD=1 gemini --model <id> --skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml\n"`
+{{claude}}   `spawn_session name="triage-<bug>" cwd="<repo>" labels={crew:"triage", task:"<bug>"} input="claude --model '<id>' --settings ~/.claude/skills/foreman-loop/crew-settings.json\n"`
+{{all}}   `<id>` is the `agentModel` of your own pane in `get_session`; when that
+   field is absent, leave out `--model`. Another model needs a reason from
+   the human, the project's `facts.md` or the task (`foreman-loop`, "The model").
+
 2. Run "Read before you type", then send the triage prompt with `send_input`:
    the bug report, the repo, and the instruction to reproduce first.
 

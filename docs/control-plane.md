@@ -299,8 +299,10 @@ This file holds the section `AGENTS.md` carried until 2026-11-10 (goal `lean-con
   (`{{agy,claude}}`), and the text after it, up to the next marker, goes only
   to them. `ForemanSkills.render` writes the variant of the `--agent`: `agy`
   when the flag is absent, with `--dir` too. A variant holds its own start
-  command, guard, model table and dialog text, and an unknown marker fails
-  the install and `SkillVariantsTests`. The `gemini` variant starts a crew with
+  command, guard and dialog text and names no model, and an unknown marker
+  fails the install and `SkillVariantsTests`. `<id>` below is the foreman's
+  own model, its `agentModel`, unless a reason names another; the skill's
+  "The model" holds the rule. The `gemini` variant starts a crew with
   `KITTERM_ROUND_GUARD=1 gemini --model <id> --skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml`,
   the `claude` variant with
   `claude --model '<id>' --settings ~/.claude/skills/foreman-loop/crew-settings.json`.

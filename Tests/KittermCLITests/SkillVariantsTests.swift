@@ -5,8 +5,8 @@ import XCTest
 
 /// One source per skill renders a variant per agent (`foreman-consistency`,
 /// completion conditions 1 and 2). A variant starts its own agent with its
-/// own guard and names its own models; no start command and no model of
-/// another agent reaches it.
+/// own guard and names no model; no start command of another agent reaches
+/// it.
 final class SkillVariantsTests: XCTestCase {
     /// What only one agent's variant may hold.
     private struct Facts {
@@ -14,8 +14,6 @@ final class SkillVariantsTests: XCTestCase {
         let startPrefix: String
         /// What follows the model id in a typed start: the agent's guard.
         let startSuffix: String
-        /// The four ids of the model table, the default first.
-        let models: [String]
         /// A flag, a path or a dialog text that belongs to this agent alone.
         let own: [String]
     }
@@ -24,7 +22,6 @@ final class SkillVariantsTests: XCTestCase {
         .agy: Facts(
             startPrefix: "KITTERM_ROUND_GUARD=1 agy --model ",
             startSuffix: " --mode auto",
-            models: ["gemini-4-neon-high", "gemini-4-hydrogen-medium", "gemini-4-neon-xhigh", "gemini-4-hydrogen-low"],
             own: [
                 "agy --model", "`agy`", "--mode auto", "trust this workspace", "Always Allow",
                 "`run_command`", "WaitMsBeforeAsync",
@@ -33,7 +30,6 @@ final class SkillVariantsTests: XCTestCase {
         .gemini: Facts(
             startPrefix: "KITTERM_ROUND_GUARD=1 gemini --model ",
             startSuffix: " --skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml",
-            models: ["gemini-4-neon", "gemini-3.5-flash", "gemini-4-carbon", "gemini-3.5-flash-lite"],
             own: [
                 "gemini --model", "`gemini`", "--skip-trust", "--policy", "crew-policy.toml",
                 "Trust folder (<dir>)", "Allow for this session", "Type your message",
@@ -43,7 +39,6 @@ final class SkillVariantsTests: XCTestCase {
             // Quoted: zsh reads an ending such as `[1m]` as a glob.
             startPrefix: "claude --model '",
             startSuffix: "' --settings ~/.claude/skills/foreman-loop/crew-settings.json",
-            models: ["claude-fable-5-2", "claude-sonnet-5-6", "claude-opus-5-6", "claude-haiku-5-5"],
             own: [
                 "claude --model", "--settings", "crew-settings.json",
                 "Is this a project you created or one you trust?", "Do you want to proceed?",
@@ -55,17 +50,6 @@ final class SkillVariantsTests: XCTestCase {
 
     private static func variants(_ agent: SkillAgent) throws -> [(name: String, text: String)] {
         try ForemanSkills.files.map { ($0.name, try ForemanSkills.render($0.contents, for: agent)) }
-    }
-
-    /// Every model id in a text: a backticked word, or the word after `--model`.
-    private static func modelIds(in text: String) throws -> Set<String> {
-        let pattern = #"`((?:gemini|claude)-[0-9a-z.\-]*[0-9][0-9a-z.\-]*(?:\[1m\])?)`|--model '?((?:gemini|claude)-[^ "\\']+)"#
-        let matches = try NSRegularExpression(pattern: pattern)
-            .matches(in: text, range: NSRange(text.startIndex..., in: text))
-        return Set(matches.map { match in
-            let range = match.range(at: 1).location != NSNotFound ? match.range(at: 1) : match.range(at: 2)
-            return String(text[Range(range, in: text)!])
-        })
     }
 
     /// Every typed start: the quoted value of `input=` or `text=` that runs an agent.
@@ -132,17 +116,14 @@ final class SkillVariantsTests: XCTestCase {
                     XCTAssertTrue(command.hasPrefix(facts.startPrefix), "\(agent) \(name): \(start)")
                     XCTAssertTrue(command.hasSuffix(facts.startSuffix), "\(agent) \(name): \(start)")
                     let model = command.dropFirst(facts.startPrefix.count).dropLast(facts.startSuffix.count)
-                    XCTAssertTrue(
-                        model == "<id>" || model == facts.models[0],
-                        "\(agent) \(name) starts with the model \(model)"
-                    )
+                    XCTAssertEqual(model, "<id>", "\(agent) \(name) starts with a fixed model")
                 }
             }
         }
     }
 
-    /// No start command, guard, model or dialog text of another agent.
-    func testNoVariantHoldsAnotherAgentsStartOrModel() throws {
+    /// No start command, guard or dialog text of another agent.
+    func testNoVariantHoldsAnotherAgentsStart() throws {
         for agent in SkillAgent.allCases {
             let facts = try XCTUnwrap(Self.facts[agent])
             for (name, text) in try Self.variants(agent) {
@@ -154,9 +135,6 @@ final class SkillVariantsTests: XCTestCase {
                 for phrase in facts.own where name == "foreman-loop" {
                     XCTAssertTrue(text.contains(phrase), "\(agent) \(name) lacks its own `\(phrase)`")
                 }
-                let ids = try Self.modelIds(in: text)
-                XCTAssertTrue(ids.isSubset(of: facts.models), "\(agent) \(name) names \(ids.subtracting(facts.models))")
-                XCTAssertFalse(ids.isEmpty, "\(agent) \(name) names a model")
             }
         }
     }
@@ -220,16 +198,47 @@ final class SkillVariantsTests: XCTestCase {
         }
     }
 
-    /// The model table of `foreman-loop` holds the agent's four models.
-    func testTheModelTableHoldsTheAgentsFourModels() throws {
+    /// A crew runs on the foreman's own model (the human, 2026-12-31), so no
+    /// skill names a model: no id, no family name, no `[1m]` ending.
+    func testNoSkillTextNamesAModel() throws {
+        let id = #"\b(claude|gemini|gpt)-[a-z0-9.\-]*[0-9]"#
+        let family = #"(?i)\b(opus|sonnet|haiku|fable|neon|carbon|hydrogen|helium|flash)\b"#
         for agent in SkillAgent.allCases {
-            let facts = try XCTUnwrap(Self.facts[agent])
-            let text = try ForemanSkills.render(ForemanSkills.foremanLoop, for: agent)
-            let rows = text.components(separatedBy: "\n").filter { $0.hasPrefix("| ") && $0.contains("-") }
-                .filter { row in facts.models.contains { row.contains("| `\($0)` ") } }
-            XCTAssertEqual(rows.count, 4, "\(agent): four model rows")
-            XCTAssertEqual(try Self.modelIds(in: text), Set(facts.models), "\(agent)")
-            XCTAssertTrue(text.contains("| `\(facts.models[0])` (the default) |"), "\(agent)")
+            for (name, text) in try Self.variants(agent) {
+                for pattern in [id, family, #"\[1m\]"#] {
+                    let found = text.range(of: pattern, options: .regularExpression).map { String(text[$0]) }
+                    XCTAssertNil(found, "\(agent) \(name) names a model")
+                }
+            }
+        }
+        for old in ["`claude-opus-5-6`", "--model 'claude-fable-5-2'", "`gemini-4-neon-high`", "gemini-3.5-flash"] {
+            XCTAssertNotNil(old.range(of: id, options: .regularExpression), "the pattern finds \(old)")
+        }
+    }
+
+    /// The default rule, in each variant of each skill: the foreman's own
+    /// `agentModel`, no `--model` when the row has none, and a reason for
+    /// any other model.
+    func testEverySkillStatesTheDefaultModelRule() throws {
+        let loop = [
+            "A crew runs on your own model: the `agentModel` of your own pane in `list_sessions` or `get_session`.",
+            "When that field is absent, start the agent without `--model`.",
+            "Choose another model only when the human, the project's `facts.md` or the task gives a reason",
+            "Write the reason in one line of the round record or the chore line.",
+            "A review crew and a triage session follow the same rule.",
+            "the next round's fresh session runs on your model.",
+        ]
+        let short = [
+            "`<id>` is the `agentModel` of your own pane in `get_session`; when that field is absent, leave out `--model`.",
+            "Another model needs a reason from the human, the project's `facts.md` or the task",
+        ]
+        for agent in SkillAgent.allCases {
+            for (name, text) in try Self.variants(agent) {
+                let oneLine = text.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+                for sentence in name == "foreman-loop" ? loop : short {
+                    XCTAssertTrue(oneLine.contains(sentence), "\(agent) \(name) lacks: \(sentence)")
+                }
+            }
         }
     }
 
@@ -276,16 +285,6 @@ final class SkillVariantsTests: XCTestCase {
                 ), "\(agent)"
             )
             XCTAssertFalse(text.contains("Keep a Claude Code task list"), "\(agent)")
-        }
-    }
-
-    /// Both current ids give a context window of 1,000,000 tokens with no
-    /// ending, so no variant names one.
-    func testNoVariantNamesALongContextEnding() throws {
-        for agent in SkillAgent.allCases {
-            for (name, text) in try Self.variants(agent) {
-                XCTAssertFalse(text.contains("[1m]"), "\(agent) \(name)")
-            }
         }
     }
 

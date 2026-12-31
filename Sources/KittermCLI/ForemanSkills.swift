@@ -358,8 +358,8 @@ enum ForemanSkills {
            is not a failure: call `wait_for_command` again with the same index. Read
            the exit code and the output of every check. A red floor makes the
            regression this round's job and pushes the queue item back; write the red
-           check in the record. Then start the agent with the model "The model"
-           below picks for the task, and the {{agy}}round guard{{gemini}}crew policy{{claude}}crew settings{{all}} (`docs/control-plane.md`):
+           check in the record. Then start the agent with the model that
+           "The model" below gives, and the {{agy}}round guard{{gemini}}crew policy{{claude}}crew settings{{all}} (`docs/control-plane.md`):
 
            ```
            {{agy}}send_input session=<id> text="KITTERM_ROUND_GUARD=1 agy --model <id> --mode auto"
@@ -485,19 +485,18 @@ enum ForemanSkills {
 
         ### The model
 
-        Name the model when you start the crew. Pick by the task, not by habit:
-
-        | Task | Model | Why |
-        |---|---|---|
-        | Product code with tests; a design to implement; a round that reads a corpus | {{agy}}`gemini-4-neon-high`{{gemini}}`gemini-4-neon`{{claude}}`claude-fable-5-2`{{all}} (the default) | strong coding and reasoning at standard cost |
-        | A document, a wording change, a README, a one-file fix with a clear diff | {{agy}}`gemini-4-hydrogen-medium`{{gemini}}`gemini-3.5-flash`{{claude}}`claude-sonnet-5-6`{{all}} | reading and writing prose; a lighter model does it at lower cost |
-        | A repair that must hold a whole subsystem in view: a red floor across many files, a migration, a rename across the tree | {{agy}}`gemini-4-neon-xhigh`{{gemini}}`gemini-4-carbon`{{claude}}`claude-opus-5-6`{{all}} | deep reasoning across a large diff |
-        | A mechanical script: capture screenshots, run a checklist, copy figures into a table | {{agy}}`gemini-4-hydrogen-low`{{gemini}}`gemini-3.5-flash-lite`{{claude}}`claude-haiku-5-5`{{all}} | fast and cheap; no judgment needed |
+        A crew runs on your own model: the `agentModel` of your own pane in
+        `list_sessions` or `get_session`. When that field is absent, start the
+        agent without `--model`. Choose another model only when the human, the
+        project's `facts.md` or the task gives a reason, for example a lighter
+        model for a small text change or a stronger one for a hard design. Write
+        the reason in one line of the round record or the chore line. A review
+        crew and a triage session follow the same rule.
 
         `kitterm round close` writes the model in the round record's `Sessions:`
         line and in the chore line, so the cost has a model beside it. When a
-        crew on a smaller model asks for a decision the task should not need, or
-        fails its floor twice, the next round's fresh session runs on the default.
+        crew on another model asks for a decision the task should not need, or
+        fails its floor twice, the next round's fresh session runs on your model.
 
         ## Monitor
 
@@ -765,10 +764,13 @@ enum ForemanSkills {
 
         2. Spawn one session per dimension. Give each the same diff and a different
            review criterion:
-           {{agy}}`spawn_session name="review-<dimension>" labels={crew:"review", task:"<dimension>"} input="KITTERM_ROUND_GUARD=1 agy --model gemini-4-neon-high --mode auto\n"`
-           {{gemini}}`spawn_session name="review-<dimension>" labels={crew:"review", task:"<dimension>"} input="KITTERM_ROUND_GUARD=1 gemini --model gemini-4-neon --skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml\n"`
-           {{claude}}`spawn_session name="review-<dimension>" labels={crew:"review", task:"<dimension>"} input="claude --model 'claude-fable-5-2' --settings ~/.claude/skills/foreman-loop/crew-settings.json\n"`
-           {{all}}Run "Read before you type", then `send_input` the review prompt: the diff
+           {{agy}}`spawn_session name="review-<dimension>" labels={crew:"review", task:"<dimension>"} input="KITTERM_ROUND_GUARD=1 agy --model <id> --mode auto\n"`
+           {{gemini}}`spawn_session name="review-<dimension>" labels={crew:"review", task:"<dimension>"} input="KITTERM_ROUND_GUARD=1 gemini --model <id> --skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml\n"`
+           {{claude}}`spawn_session name="review-<dimension>" labels={crew:"review", task:"<dimension>"} input="claude --model '<id>' --settings ~/.claude/skills/foreman-loop/crew-settings.json\n"`
+        {{all}}   `<id>` is the `agentModel` of your own pane in `get_session`; when that
+           field is absent, leave out `--model`. Another model needs a reason from
+           the human, the project's `facts.md` or the task (`foreman-loop`, "The model").
+           Run "Read before you type", then `send_input` the review prompt: the diff
            to read, the one dimension to judge, the instruction to find issues, then
            try to refute each one and keep only the survivors, and the instruction
            to post the survivors with a note whose first line is `REVIEW <slug> r<n>: <blockers>
@@ -872,10 +874,13 @@ enum ForemanSkills {
         ## Steps
 
         1. Spawn a session for the bug:
-        {{agy}}   `spawn_session name="triage-<bug>" cwd="<repo>" labels={crew:"triage", task:"<bug>"} input="KITTERM_ROUND_GUARD=1 agy --model gemini-4-neon-high --mode auto\n"`
-        {{gemini}}   `spawn_session name="triage-<bug>" cwd="<repo>" labels={crew:"triage", task:"<bug>"} input="KITTERM_ROUND_GUARD=1 gemini --model gemini-4-neon --skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml\n"`
-        {{claude}}   `spawn_session name="triage-<bug>" cwd="<repo>" labels={crew:"triage", task:"<bug>"} input="claude --model 'claude-fable-5-2' --settings ~/.claude/skills/foreman-loop/crew-settings.json\n"`
-        {{all}}
+        {{agy}}   `spawn_session name="triage-<bug>" cwd="<repo>" labels={crew:"triage", task:"<bug>"} input="KITTERM_ROUND_GUARD=1 agy --model <id> --mode auto\n"`
+        {{gemini}}   `spawn_session name="triage-<bug>" cwd="<repo>" labels={crew:"triage", task:"<bug>"} input="KITTERM_ROUND_GUARD=1 gemini --model <id> --skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml\n"`
+        {{claude}}   `spawn_session name="triage-<bug>" cwd="<repo>" labels={crew:"triage", task:"<bug>"} input="claude --model '<id>' --settings ~/.claude/skills/foreman-loop/crew-settings.json\n"`
+        {{all}}   `<id>` is the `agentModel` of your own pane in `get_session`; when that
+           field is absent, leave out `--model`. Another model needs a reason from
+           the human, the project's `facts.md` or the task (`foreman-loop`, "The model").
+
         2. Run "Read before you type", then send the triage prompt with `send_input`:
            the bug report, the repo, and the instruction to reproduce first.
 
