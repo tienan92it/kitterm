@@ -40,10 +40,10 @@ final class SkillVariantsTests: XCTestCase {
             ]
         ),
         .claude: Facts(
-            // Quoted: zsh reads the `[1m]` of `claude-opus-5-5[1m]` as a glob.
+            // Quoted: zsh reads an ending such as `[1m]` as a glob.
             startPrefix: "claude --model '",
             startSuffix: "' --settings ~/.claude/skills/foreman-loop/crew-settings.json",
-            models: ["claude-fable-5-2", "claude-sonnet-5-5", "claude-opus-5-5[1m]", "claude-haiku-5-5"],
+            models: ["claude-fable-5-2", "claude-sonnet-5-6", "claude-opus-5-6", "claude-haiku-5-5"],
             own: [
                 "claude --model", "--settings", "crew-settings.json",
                 "Is this a project you created or one you trust?", "Do you want to proceed?",
@@ -161,8 +161,8 @@ final class SkillVariantsTests: XCTestCase {
         }
     }
 
-    /// Every typed `claude` start quotes the model id: zsh reads the `[1m]`
-    /// of `claude-opus-5-5[1m]` as a glob and fails with `no matches found`.
+    /// Every typed `claude` start quotes the model id: zsh reads an
+    /// ending such as `[1m]` as a glob and fails with `no matches found`.
     func testEveryClaudeStartQuotesTheModelId() throws {
         for (name, text) in try Self.variants(.claude) {
             let starts = try Self.typedStarts(in: text)
@@ -257,6 +257,35 @@ final class SkillVariantsTests: XCTestCase {
             XCTAssertTrue(text.contains("Read both in full on the first scan and note their `shasum`."), "\(agent)")
             XCTAssertTrue(text.contains("read again only a file whose `shasum` changed"), "\(agent)")
             XCTAssertTrue(text.contains("Read `<knowledge>/LOOP.md` as \"Scan\", step 2, says"), "\(agent)")
+        }
+    }
+
+    /// Claude Code 2.1.358 with Opus 5.6 offers no task tool, so the task
+    /// list is conditional for every agent. The rule speaks of the list: a
+    /// "skip every step that names a task" would drop `round open --task`.
+    func testTheTaskListIsConditionalOnTaskTools() throws {
+        for agent in SkillAgent.allCases {
+            let text = try ForemanSkills.render(ForemanSkills.foremanLoop, for: agent)
+                .split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+            let tools = "`TaskCreate`, `TaskUpdate`, `TaskList`"
+                + (agent == .claude ? "; load deferred ones with `ToolSearch`" : "")
+            XCTAssertTrue(
+                text.contains(
+                    "Keep a task list only when the session offers task tools (\(tools)); without them, skip every "
+                        + "task-list instruction, and `STATE.md` and the chore files are the only record."
+                ), "\(agent)"
+            )
+            XCTAssertFalse(text.contains("Keep a Claude Code task list"), "\(agent)")
+        }
+    }
+
+    /// Both current ids give a context window of 1,000,000 tokens with no
+    /// ending, so no variant names one.
+    func testNoVariantNamesALongContextEnding() throws {
+        for agent in SkillAgent.allCases {
+            for (name, text) in try Self.variants(agent) {
+                XCTAssertFalse(text.contains("[1m]"), "\(agent) \(name)")
+            }
         }
     }
 

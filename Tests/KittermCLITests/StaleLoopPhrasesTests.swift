@@ -24,9 +24,13 @@ final class StaleLoopPhrasesTests: XCTestCase {
         ("count toward the cap of three", "building sessions: `LOOP.md`, \"Budget\""),
         // Model ids the skill's model table named before Claude Code 2.1.322.
         ("`claude-fable-5-1`", "`claude-fable-5-2`"),
-        ("`claude-sonnet-5`", "`claude-sonnet-5-5`"),
-        ("`claude-opus-5[1m]`", "`claude-opus-5-5[1m]`"),
+        ("`claude-sonnet-5`", "`claude-sonnet-5-6`"),
+        ("`claude-opus-5[1m]`", "`claude-opus-5-6`"),
         ("`claude-haiku-4-5-20251001`", "`claude-haiku-5-5`"),
+        // The ids before the 5.6 models, which need no `[1m]` ending.
+        ("`claude-sonnet-5-5`", "`claude-sonnet-5-6`"),
+        ("`claude-opus-5-5`", "`claude-opus-5-6`"),
+        ("`claude-opus-5-5[1m]`", "`claude-opus-5-6`"),
         // Round steps done by hand that `kitterm round open` does.
         ("gh pr create --draft --base <base> --title", "`kitterm round open` opens the draft pull request"),
         ("Write `, PR #N.` at the end of the queue item's first line", "`kitterm round open` writes the queue line"),

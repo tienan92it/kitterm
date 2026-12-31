@@ -304,8 +304,8 @@ This file holds the section `AGENTS.md` carried until 2026-11-10 (goal `lean-con
   `KITTERM_ROUND_GUARD=1 gemini --model <id> --skip-trust --policy ~/.gemini/skills/foreman-loop/crew-policy.toml`,
   the `claude` variant with
   `claude --model '<id>' --settings ~/.claude/skills/foreman-loop/crew-settings.json`.
-  The `claude` line quotes the id: zsh reads the `[1m]` of
-  `claude-opus-5-5[1m]` as a glob and fails with `no matches found`.
+  The `claude` line quotes the id: zsh reads an ending such as `[1m]` as a
+  glob and fails with `no matches found`.
   The `agy` variant
   starts each Antigravity CLI crew with
   `KITTERM_ROUND_GUARD=1 agy --model <id> --mode auto`, so no session of the

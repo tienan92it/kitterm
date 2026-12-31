@@ -56,11 +56,10 @@ both commands. Replace the file's marker, then run the close again with
 
 ## Task list
 
-{{claude}}Keep a Claude Code task list beside the package, with `TaskCreate`,
-`TaskUpdate`, and `TaskList` (load them with `ToolSearch` when they sit
-deferred).{{agy,gemini}}Keep a task list beside the package when your agent provides task tools
-(`TaskCreate`/`TaskUpdate`/`TaskList` or equivalent).{{all}} `STATE.md` and the
-chore files stay the record; the task list is a view.
+Keep a task list only when the session offers task tools (`TaskCreate`,
+`TaskUpdate`, `TaskList`{{claude}}; load deferred ones with `ToolSearch`{{all}}); without them, skip
+every task-list instruction, and `STATE.md` and the chore files are the
+only record. With them, the task list is a view.
 
 - One task per open round or chore, subject `<project> / <slug> round
   <n>: <queue item> · PR #N` (a chore: `<project> / chore <slug>: <what>
@@ -385,8 +384,8 @@ Name the model when you start the crew. Pick by the task, not by habit:
 | Task | Model | Why |
 |---|---|---|
 | Product code with tests; a design to implement; a round that reads a corpus | {{agy}}`gemini-4-neon-high`{{gemini}}`gemini-4-neon`{{claude}}`claude-fable-5-2`{{all}} (the default) | strong coding and reasoning at standard cost |
-| A document, a wording change, a README, a one-file fix with a clear diff | {{agy}}`gemini-4-hydrogen-medium`{{gemini}}`gemini-3.5-flash`{{claude}}`claude-sonnet-5-5`{{all}} | reading and writing prose; a lighter model does it at lower cost |
-| A repair that must hold a whole subsystem in view: a red floor across many files, a migration, a rename across the tree | {{agy}}`gemini-4-neon-xhigh`{{gemini}}`gemini-4-carbon`{{claude}}`claude-opus-5-5[1m]`{{all}} | deep reasoning across a large diff |
+| A document, a wording change, a README, a one-file fix with a clear diff | {{agy}}`gemini-4-hydrogen-medium`{{gemini}}`gemini-3.5-flash`{{claude}}`claude-sonnet-5-6`{{all}} | reading and writing prose; a lighter model does it at lower cost |
+| A repair that must hold a whole subsystem in view: a red floor across many files, a migration, a rename across the tree | {{agy}}`gemini-4-neon-xhigh`{{gemini}}`gemini-4-carbon`{{claude}}`claude-opus-5-6`{{all}} | deep reasoning across a large diff |
 | A mechanical script: capture screenshots, run a checklist, copy figures into a table | {{agy}}`gemini-4-hydrogen-low`{{gemini}}`gemini-3.5-flash-lite`{{claude}}`claude-haiku-5-5`{{all}} | fast and cheap; no judgment needed |
 
 `kitterm round close` writes the model in the round record's `Sessions:`
