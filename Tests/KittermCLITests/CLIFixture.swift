@@ -5,7 +5,9 @@ import XCTest
 enum CLIFixture {
     /// The checkout the test source sits in: `Tests/KittermCLITests/<file>`.
     /// The tests that read `docs/goals/` and `examples/` resolve it here,
-    /// so a moved test file changes one line.
+    /// so a moved test file changes one line. A new test class that reads
+    /// `docs/goals/` also goes in `LINUX_TESTS` of `scripts/ci-scope.sh`:
+    /// a push of documents alone is tested by that list, on Linux only.
     static let repositoryRoot = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()  // KittermCLITests
         .deletingLastPathComponent()  // Tests
