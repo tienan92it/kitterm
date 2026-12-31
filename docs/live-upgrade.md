@@ -60,7 +60,7 @@ The code sits in four places:
 
 ## Trigger and validation
 
-`kitterm upgrade --live` stages the release through `install.sh` with `KITTERM_DEFER_RESTART=1`, exactly as `--restart` does. It then calls `POST /api/upgrade/takeover` and polls `/api/version` until `running` equals the staged version.
+`kitterm upgrade --live` stages the release through `install.sh` with `KITTERM_DEFER_RESTART=1`, exactly as `--restart` does. When the download of `install.sh` fails or is empty, the command prints curl's error, changes nothing and exits 1. After the installer succeeds, the command calls `POST /api/upgrade/takeover` and polls `/api/version` until `running` equals the staged version.
 
 The CLI refuses `--live` without the login agent, the same rule as `--restart`. `launchd` `KeepAlive` is the recovery net if the successor crashes after `exec`; without it, a crash strands the daemon down. The CLI refuses `--live` on Linux for the same reason: no supervisor exists there yet.
 

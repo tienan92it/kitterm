@@ -1273,37 +1273,9 @@ enum KittermMain {
         }
         print("upgrading kitterm in \(prefix.path) …")
 
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = ["-c", "curl -fsSL https://kitterm.dev/install.sh | sh"]
-        var environment = ProcessInfo.processInfo.environment
-        environment["KITTERM_PREFIX"] = prefix.path
-        environment["KITTERM_DEFER_RESTART"] = "1"
-        process.environment = environment
-        // Quiet by default — this has to be runnable from a pane without taking
-        // over the screen. Captured rather than discarded: a failure prints all
-        // of it, so nothing is swallowed.
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = pipe
-
-        do {
-            try process.run()
-        } catch {
-            throw CLIError.upgradeFailed(detail: error.localizedDescription)
-        }
-        // Read before waiting: a full pipe buffer would deadlock the child.
-        let output = String(
-            data: pipe.fileHandleForReading.readDataToEndOfFile(),
-            encoding: .utf8
-        ) ?? ""
-        process.waitUntilExit()
-        guard process.terminationStatus == 0 else {
-            FileHandle.standardError.write(Data(output.utf8))
-            throw CLIError.upgradeFailed(
-                detail: "installer exited with status \(process.terminationStatus)"
-            )
-        }
+        try InstallerStep.run(
+            prefix: prefix, environment: ProcessInfo.processInfo.environment, err: { writeError($0) }
+        )
 
         // Before any return below, so it also runs with no daemon and when the
         // staged version is the one that runs already.
