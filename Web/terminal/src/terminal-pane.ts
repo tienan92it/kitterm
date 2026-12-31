@@ -572,10 +572,38 @@ export class TerminalPane {
    * is the toolbar key's business, not this one's. */
   sendExtraKey(spec: KeySpec): void {
     if (this.exitedValue || this.readOnlyValue) return;
-    const bytes = keyBytes(spec, this.terminal.modes.applicationCursorKeysMode);
-    if (bytes) this.session.sendInput(bytes);
+    const field = this.terminal.textarea;
+    if (spec.key === "Enter" && field) {
+      this.pressEnter(field, spec);
+    } else {
+      const bytes = keyBytes(spec, this.terminal.modes.applicationCursorKeysMode);
+      if (bytes) this.session.sendInput(bytes);
+    }
     // Keep the terminal focused, so the row's next key still lands here.
     this.focus();
+  }
+
+  /**
+   * Enter goes in as a key press on the terminal's own field, the way the soft
+   * keyboard's Enter does, and not as bytes. An input method can still hold the
+   * last word: xterm sends that word first for a key press, and bytes would
+   * overtake it and run the line without it. The view also returns to the
+   * prompt, as it does for typing.
+   *
+   * The release is needed too: xterm ignores some input while it believes a key
+   * is down. `keyCode` is deprecated and is what xterm reads.
+   */
+  private pressEnter(field: HTMLTextAreaElement, spec: KeySpec): void {
+    const init = {
+      key: "Enter",
+      code: "Enter",
+      keyCode: ENTER_KEY_CODE,
+      ctrlKey: spec.ctrl,
+      altKey: spec.alt,
+      cancelable: true,
+    };
+    field.dispatchEvent(new KeyboardEvent("keydown", init));
+    field.dispatchEvent(new KeyboardEvent("keyup", init));
   }
 
   blur(): void {

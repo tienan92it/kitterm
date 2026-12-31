@@ -5,9 +5,17 @@ export const FONT_SIZE_MIN = 9;
 export const FONT_SIZE_MAX = 24;
 export const FONT_SIZE_DEFAULT = 13;
 
+/** Percent. The floor keeps an outline: at 0 the two floating buttons would be
+ * bare glyphs in the terminal's own text. */
+export const BUTTON_OPACITY_MIN = 20;
+export const BUTTON_OPACITY_MAX = 100;
+export const BUTTON_OPACITY_STEP = 10;
+export const BUTTON_OPACITY_DEFAULT = 60;
+
 const KEY_THEME = "kitterm:theme-id";
 const KEY_FONT = "kitterm:font-id";
 const KEY_FONT_SIZE = "kitterm:font-size";
+const KEY_BUTTON_OPACITY = "kitterm:button-opacity";
 const KEY_LOCAL_FONT = "kitterm:local-font-family";
 // Tab titles are keyed twice, not stored globally, and kept in localStorage
 // (not sessionStorage) so they are visible across tabs of the same browser.
@@ -45,11 +53,19 @@ export interface KittermSettings extends TabTitleSettings {
   fontId: TerminalFontId;
   fontSize: number;
   localFontFamily: string | null;
+  /** How solid the floating buttons of the touch UI are, in percent. */
+  buttonOpacity: number;
 }
 
 export const clampFontSize = (value: number): number => {
   if (!Number.isFinite(value)) return FONT_SIZE_DEFAULT;
   return Math.min(FONT_SIZE_MAX, Math.max(FONT_SIZE_MIN, Math.round(value)));
+};
+
+export const clampButtonOpacity = (value: number): number => {
+  if (!Number.isFinite(value)) return BUTTON_OPACITY_DEFAULT;
+  const stepped = Math.round(value / BUTTON_OPACITY_STEP) * BUTTON_OPACITY_STEP;
+  return Math.min(BUTTON_OPACITY_MAX, Math.max(BUTTON_OPACITY_MIN, stepped));
 };
 
 const readRaw = (key: string): string | null => {
@@ -116,6 +132,12 @@ export const loadSettings = (): KittermSettings => {
     rawSize === null || rawSize.trim() === ""
       ? FONT_SIZE_DEFAULT
       : clampFontSize(Number(rawSize));
+  const rawOpacity = readRaw(KEY_BUTTON_OPACITY);
+  // The same trap as the font size: an empty value is not a zero.
+  const buttonOpacity =
+    rawOpacity === null || rawOpacity.trim() === ""
+      ? BUTTON_OPACITY_DEFAULT
+      : clampButtonOpacity(Number(rawOpacity));
   const rawLocal = readRaw(KEY_LOCAL_FONT)?.trim() ?? "";
   const localFontFamily = rawLocal.length > 0 ? rawLocal : null;
   // Tab title needs a session id, which is not known at load; callers apply
@@ -125,6 +147,7 @@ export const loadSettings = (): KittermSettings => {
     fontId,
     fontSize,
     localFontFamily,
+    buttonOpacity,
     ...DEFAULT_TAB_TITLE,
   };
 };
@@ -139,6 +162,10 @@ export const saveFontId = (fontId: TerminalFontId): void => {
 
 export const saveFontSize = (fontSize: number): void => {
   writeRaw(KEY_FONT_SIZE, String(clampFontSize(fontSize)));
+};
+
+export const saveButtonOpacity = (buttonOpacity: number): void => {
+  writeRaw(KEY_BUTTON_OPACITY, String(clampButtonOpacity(buttonOpacity)));
 };
 
 export const saveLocalFontFamily = (family: string | null): void => {

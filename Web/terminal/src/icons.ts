@@ -29,7 +29,8 @@ export type IconName =
   | "arrow-right"
   | "folder"
   | "paperclip"
-  | "keyboard";
+  | "keyboard"
+  | "enter";
 
 /** Each icon is its path list, so the set is data and can be checked. */
 export const ICONS: Record<IconName, readonly string[]> = {
@@ -61,6 +62,8 @@ export const ICONS: Record<IconName, readonly string[]> = {
     "M17.3 12h.6",
     "M8.6 15.4h6.8",
   ],
+  // The mark an Enter key carries: down from the line's end, then back left.
+  "enter": ["M20 5v6a4 4 0 0 1-4 4H4", "M9 10l-5 5 5 5"],
 } as const;
 
 /**

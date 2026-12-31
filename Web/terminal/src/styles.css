@@ -68,31 +68,32 @@ body,
   }
 }
 
-/* The keyboard key: the gear's line, the screen's centre.
-   Centred between the safe insets rather than on the raw viewport, so a notch
-   in landscape does not push it off true. */
+/* The keyboard key: directly above the gear, at the same right edge. Where it
+   sits from the bottom is with the other touch rules, under
+   `body.has-extra-keys`.
+   One layer below `.settings-host`, because that host holds the open panel and
+   its backdrop: on the same layer this key, later in the page, painted on top
+   of the panel. */
 .keyboard-toggle-host {
   position: absolute;
-  bottom: calc(12px + var(--safe-bottom));
-  left: calc(50% + (var(--safe-left) - var(--safe-right)) / 2);
-  transform: translateX(-50%);
-  z-index: 4;
+  right: calc(12px + var(--safe-right));
+  z-index: 3;
 }
 
 /* Same treatment as the gear, so the two read as one family of floating
-   chrome: a veil over the output, a border, and 40px of tap target. It used to
-   fade to 0.75, which put its glyph under 4.5:1 on solarized-dark, one-dark
+   chrome: a veil over the output, a border, and the gear's 40px square. It used
+   to fade to 0.75, which put its glyph under 4.5:1 on solarized-dark, one-dark
    and synthwave-84; it reads at full strength now, and the veil keeps it quiet
    over terminal text. */
 .keyboard-toggle {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 46px;
+  width: 40px;
   height: 40px;
   padding: 0;
   border: 1px solid var(--ui-border);
-  border-radius: var(--radius-round);
+  border-radius: var(--radius-1);
   background: var(--ui-veil);
   color: var(--ui-text);
   cursor: pointer;
@@ -1356,10 +1357,12 @@ body.pane-dragging .pane-inner {
 :root {
   --extra-keys-height: 52px;
   --keyboard-height: 0px;
-  /* The height of the chrome that floats over the output on its own line: the
-     gear, and the keyboard key beside it. Named so the status line can clear
-     both by referring to them rather than to a number. */
+  /* The side of one floating button of the touch UI: the gear, and the
+     keyboard key above it. Named so the key and the status line can clear them
+     by referring to them rather than to a number. */
   --floating-chrome: 40px;
+  /* Between the two, so that a thumb on one does not reach the other. */
+  --floating-gap: 16px;
   /* The display cut-outs the page must keep clear: the status bar and camera
      housing, and the home indicator. Named rather than used inline so every
      edge reads the same value, and so a test can override them — `env()` comes
@@ -1390,23 +1393,55 @@ body.has-extra-keys {
   --bottom-chrome: calc(
     var(--extra-keys-height) + var(--safe-bottom-compact) + var(--keyboard-height)
   );
+  /* The fill and the edge of the two floating buttons, at the opacity set in
+     the settings panel. `terminal-app.ts` publishes --floating-opacity. */
+  --floating-fill: color-mix(in srgb, var(--ui-bg) var(--floating-opacity), transparent);
+  --floating-border: color-mix(in srgb, var(--ui-border) var(--floating-opacity), transparent);
+  /* How much of the right edge the floating buttons own. */
+  --floating-column: var(--floating-chrome);
+}
+/* Fades the fill and the border and nothing else. `opacity` on the button would
+   fade the glyph with them, and that took it under 4.5:1. The pressed, focused
+   and expanded states set their own fill, so they stay at full strength. */
+body.has-extra-keys .settings-gear,
+body.has-extra-keys .keyboard-toggle {
+  --ui-veil: var(--floating-fill);
+  --ui-border: var(--floating-border);
 }
 /* Terminal sits above the extra-keys row and the software keyboard. */
 body.has-extra-keys #terminal {
   bottom: var(--bottom-chrome);
 }
-/* The gear, the keyboard key and the status line are absolutely positioned
-   inside #app, so they do not inherit the terminal's inset and were being
-   covered outright. */
-body.has-extra-keys .settings-host,
-body.has-extra-keys .keyboard-toggle-host {
+/* The gear, the keyboard key and the status line are absolutely positioned, so
+   they do not inherit the terminal's inset and were being covered outright. */
+body.has-extra-keys .settings-host {
   bottom: calc(var(--bottom-chrome) + 12px);
 }
-/* A line above them. The keyboard key sits at the centre of that line and the
-   gear at its right, so a status of any length ran underneath one or the other
-   and lost its middle or its end. */
+body.has-extra-keys .keyboard-toggle-host {
+  bottom: calc(var(--bottom-chrome) + 12px + var(--floating-chrome) + var(--floating-gap));
+}
+/* On the gear's line, and never as wide as the buttons' column: a long status
+   wraps and grows upward beside them instead of running underneath. */
 body.has-extra-keys #status {
-  bottom: calc(var(--bottom-chrome) + 12px + var(--floating-chrome) + 8px);
+  bottom: calc(var(--bottom-chrome) + 12px);
+  max-width: calc(
+    100% - var(--safe-left) - var(--safe-right) - 24px - var(--floating-column) - 8px
+  );
+  overflow-wrap: anywhere;
+}
+/* A phone on its side. With the soft keyboard up, less than 100px is left
+   between the key row and the top of the screen, and a key above the gear would
+   be off the screen — with it the only control that puts the keyboard away. So
+   the key sits left of the gear there. The width keeps out an upright phone
+   whose page the keyboard has made short. */
+@media (max-height: 480px) and (min-width: 500px) {
+  body.has-extra-keys {
+    --floating-column: calc(2 * var(--floating-chrome) + var(--floating-gap));
+  }
+  body.has-extra-keys .keyboard-toggle-host {
+    right: calc(12px + var(--safe-right) + var(--floating-chrome) + var(--floating-gap));
+    bottom: calc(var(--bottom-chrome) + 12px);
+  }
 }
 .extra-keys {
   /* Chrome floats over the terminal. Containment keeps a restyle or reflow
@@ -1448,7 +1483,9 @@ body.has-extra-keys #status {
   border-radius: var(--radius-2);
   background: var(--ui-hover);
   color: var(--ui-text);
-  font: 16px/1 var(--font-ui);
+  /* 16px from 390px of width up. Eleven keys on a 320px screen are 25px wide,
+     and the words at 16px are 26px. */
+  font: clamp(13px, 4.1vw, 16px)/1 var(--font-ui);
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   touch-action: none;
@@ -1458,7 +1495,7 @@ body.has-extra-keys #status {
 }
 /* Every drawn key in the row. Sized explicitly: an svg with no width fills its
    flex box, which at this key width is the whole button. 20px puts the icons at
-   the same visual weight as the row's 16px lettered keys. */
+   the same visual weight as the row's lettered keys. */
 .extra-key svg {
   width: 20px;
   height: 20px;

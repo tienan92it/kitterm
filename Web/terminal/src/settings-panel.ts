@@ -4,12 +4,15 @@ import {
   escapeCssFontFamily,
   type TerminalFontId,
 } from "./fonts";
+import { isTouchPrimary } from "./extra-keys";
 import { isLocalFontAccessSupported, queryLocalFonts } from "./local-fonts";
 import {
+  BUTTON_OPACITY_STEP,
   FONT_SIZE_MAX,
   FONT_SIZE_MIN,
   type KittermSettings,
   type TabTitleSettings,
+  clampButtonOpacity,
   clampFontSize,
 } from "./settings-store";
 import { TERMINAL_THEMES, type TerminalThemeId } from "./themes";
@@ -19,6 +22,8 @@ export type SettingsPanelCallbacks = {
   onFontChange: (fontId: TerminalFontId) => void;
   onLocalFontFamilyChange: (family: string) => void;
   onFontSizeChange: (fontSize: number) => void;
+  /** Percent. Called only in the touch UI, the one that has the row. */
+  onButtonOpacityChange: (buttonOpacity: number) => void;
   onTabTitleChange: (title: string) => void;
   onTabTitleShowFolderChange: (showFolder: boolean) => void;
   /** Copy a link to the focused pane's session, for observing elsewhere. */
@@ -32,6 +37,25 @@ export type SettingsPanelCallbacks = {
   onEditPage: () => void;
 };
 
+/**
+ * The opacity of the gear and the keyboard key. Only the touch UI draws them
+ * over the output, so only its panel has the row.
+ *
+ * A text field, not a number field like the font size, because a number field
+ * cannot show the percent sign. The label is not wrapped around the row: a
+ * label activates the first control inside it, so a tap on the words would
+ * press the minus button.
+ */
+const BUTTON_OPACITY_ROW = `
+      <div class="settings-field">
+        <label for="settings-opacity">Button opacity</label>
+        <div class="settings-stepper">
+          <button type="button" id="settings-opacity-dec" aria-label="Decrease button opacity">−</button>
+          <input id="settings-opacity" type="text" inputmode="numeric" autocomplete="off" />
+          <button type="button" id="settings-opacity-inc" aria-label="Increase button opacity">+</button>
+        </div>
+      </div>`;
+
 export class SettingsPanel {
   private readonly root: HTMLElement;
   private readonly callbacks: SettingsPanelCallbacks;
@@ -40,6 +64,8 @@ export class SettingsPanel {
   private themeSelect: HTMLSelectElement | null = null;
   private fontSelect: HTMLSelectElement | null = null;
   private sizeInput: HTMLInputElement | null = null;
+  /** Null on a desktop page, which has no such row. */
+  private opacityInput: HTMLInputElement | null = null;
   private localSection: HTMLElement | null = null;
   private localSearch: HTMLInputElement | null = null;
   private localList: HTMLElement | null = null;
@@ -124,7 +150,7 @@ export class SettingsPanel {
           <input id="settings-size" type="number" min="${FONT_SIZE_MIN}" max="${FONT_SIZE_MAX}" step="1" />
           <button type="button" id="settings-size-inc" aria-label="Increase font size">+</button>
         </div>
-      </label>
+      </label>${isTouchPrimary() ? BUTTON_OPACITY_ROW : ""}
       <div class="settings-field">
         <label for="settings-tab-title">Tab title</label>
         <input id="settings-tab-title" type="text" placeholder="kitterm" autocomplete="off" spellcheck="false" />
@@ -286,6 +312,24 @@ export class SettingsPanel {
     this.dialog.querySelector("#settings-size-inc")?.addEventListener("click", () => {
       this.bumpFontSize(1);
     });
+
+    this.opacityInput = this.dialog.querySelector("#settings-opacity");
+    if (this.opacityInput) {
+      this.opacityInput.value = `${initial.buttonOpacity}%`;
+      this.opacityInput.addEventListener("change", () => this.commitButtonOpacity(0));
+      this.opacityInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          this.commitButtonOpacity(0);
+        }
+      });
+    }
+    this.dialog.querySelector("#settings-opacity-dec")?.addEventListener("click", () => {
+      this.commitButtonOpacity(-BUTTON_OPACITY_STEP);
+    });
+    this.dialog.querySelector("#settings-opacity-inc")?.addEventListener("click", () => {
+      this.commitButtonOpacity(BUTTON_OPACITY_STEP);
+    });
     this.dialog.querySelector(".settings-close")?.addEventListener("click", () => this.close());
 
     this.showLocalSection(initial.fontId === LOCAL_FONT_ID);
@@ -373,6 +417,7 @@ export class SettingsPanel {
       if (!this.browsingLocalFonts) this.fontSelect.value = settings.fontId;
     }
     if (this.sizeInput) this.sizeInput.value = String(settings.fontSize);
+    if (this.opacityInput) this.opacityInput.value = `${settings.buttonOpacity}%`;
     this.syncTabTitle(settings);
     if (this.localManual && settings.localFontFamily) {
       this.localManual.value = settings.localFontFamily;
@@ -538,5 +583,13 @@ export class SettingsPanel {
     const next = clampFontSize(Number(this.sizeInput?.value));
     if (this.sizeInput) this.sizeInput.value = String(next);
     this.callbacks.onFontSizeChange(next);
+  }
+
+  /** Take what the field reads, move it by `delta`, and hand it on. */
+  private commitButtonOpacity(delta: number): void {
+    if (!this.opacityInput) return;
+    const next = clampButtonOpacity(Number.parseFloat(this.opacityInput.value) + delta);
+    this.opacityInput.value = `${next}%`;
+    this.callbacks.onButtonOpacityChange(next);
   }
 }

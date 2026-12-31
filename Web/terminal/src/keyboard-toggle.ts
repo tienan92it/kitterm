@@ -1,11 +1,11 @@
 /**
  * The key that raises and lowers the software keyboard.
  *
- * It used to be the last key in the extra-keys row, one of nine, sharing that
- * row's width. It is not one of nine: the other keys are things a terminal
- * needs *while* you type, and this one decides whether you are typing at all.
- * It is reached far more often than any of them, so it floats on its own, at
- * the bottom centre, on the line the gear sits on.
+ * It used to be the last key in the extra-keys row, sharing that row's width.
+ * It does not belong there: the other keys are things a terminal needs *while*
+ * you type, and this one decides whether you are typing at all. It is reached
+ * far more often than any of them, so it floats on its own, at the right edge,
+ * directly above the gear.
  *
  * Touch devices only. There is nothing for it to do where the keyboard is
  * hardware, and the shell never builds one there.
