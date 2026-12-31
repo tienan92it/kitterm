@@ -10,6 +10,20 @@ decision moves to `docs/adr/`.
 
 ## Toolchain
 
+- `https://kitterm.dev/install.sh` forwards to `scripts/install.sh` on
+  `main`: a change of that file reaches every installed version at the
+  merge, with no release. The code of `kitterm upgrade` itself changes only
+  with a release (2026-12-31, PR #234).
+- `api.github.com` refuses a network after 60 anonymous requests in one
+  hour, with a 403. `github.com/<repo>/releases/latest` forwards to
+  `.../releases/tag/<tag>` and uses no API request (2026-12-31, PR #234).
+- `curl ... | sh` exits 0 when `curl` fails: the pipe has the status of
+  `sh`, and `sh` with no input succeeds (2026-12-31, PR #234).
+- The four test bundles can run at the same time with `xcrun xctest
+  .build/debug/<name>.xctest`, and `-XCTest <Target>.<Class>,...` runs a
+  part of one. In parts by class the full suite took 86 s, with the daemon
+  bundle after the others and `RepaintNudgeTests` last and alone; that test
+  failed once with all bundles together (2026-12-31, PR #234).
 - `swift build --build-tests --sanitize=thread --scratch-path <dir> -j 4`
   took 85 seconds, and `swift test --skip-build` with the same flags and a
   `--filter` names a data race by file and line. It found in one run the
