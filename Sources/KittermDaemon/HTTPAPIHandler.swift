@@ -3232,8 +3232,9 @@ final class HTTPAPIHandler: ChannelInboundHandler, RemovableChannelHandler, @unc
     /// (ADR 0001): `X-Kitterm-Cols` / `-Rows` carry the pane's size, and
     /// `X-Kitterm-Start` / `-Head` the absolute offsets of the first byte and
     /// of the end, so a caller knows the tail begins at a cut. Ring only, read
-    /// under the lock on the loop like the command-output route, with the
-    /// same cap; the daemon never interprets the bytes.
+    /// under the lock like the command-output route; with no `tail`, the whole
+    /// ring, because a TUI can have painted a row that far back. The daemon
+    /// never interprets the bytes.
     private func serveOutputTail(
         path: String,
         head: HTTPRequestHead,
@@ -3245,9 +3246,9 @@ final class HTTPAPIHandler: ChannelInboundHandler, RemovableChannelHandler, @unc
             notFound(context: context, version: head.version)
             return
         }
-        let cap = KittermConstants.apiCommandOutputMaxBytes
+        let cap = KittermConstants.apiOutputTailMaxBytes
         let requested = DaemonServer.queryValue("tail", fromRequestURI: head.uri)
-            .flatMap(Int.init) ?? KittermConstants.apiOutputTailDefaultBytes
+            .flatMap(Int.init) ?? cap
         let tail = max(1, min(requested, cap))
         let promise = context.eventLoop.makePromise(
             of: (PtySession.OutputRange, cols: UInt16, rows: UInt16)?.self
