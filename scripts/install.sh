@@ -14,6 +14,13 @@ VERSION="${KITTERM_VERSION:-latest}"
 
 die() { echo "error: $*" >&2; exit 1; }
 
+die_no_version() {
+    die "could not find the latest release: $*
+Name a version from https://github.com/$REPO/releases, with one of:
+    curl -fsSL https://kitterm.dev/install.sh | KITTERM_VERSION=vX.Y.Z sh
+    KITTERM_VERSION=vX.Y.Z kitterm upgrade --live"
+}
+
 [ "$(uname -s)" = "Darwin" ] || die "kitterm is macOS-only (found $(uname -s))"
 
 # macOS 13+ — the daemon targets it.
@@ -25,9 +32,16 @@ command -v curl >/dev/null 2>&1 || die "curl is required"
 # --- Resolve the release ------------------------------------------------------
 if [ "$VERSION" = "latest" ]; then
     echo "==> resolving latest release"
-    VERSION="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" \
-        | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -1)"
-    [ -n "$VERSION" ] || die "could not resolve latest release; set KITTERM_VERSION"
+    # The page forwards to .../releases/tag/<tag>. Not api.github.com: it
+    # refuses a network after 60 anonymous requests in one hour.
+    LATEST="https://github.com/$REPO/releases/latest"
+    PAGE="$(curl -fsSL -o /dev/null -w '%{url_effective}' "$LATEST")" \
+        || die_no_version "the request to $LATEST failed (curl exit $?)"
+    # Only the shape of a release tag may become a part of a download path.
+    VERSION="$(printf '%s\n' "$PAGE" \
+        | sed -n 's|^https://github\.com/.*/releases/tag/\(v[0-9][0-9.]*\)$|\1|p')"
+    [ -n "$VERSION" ] \
+        || die_no_version "$LATEST forwarded to $PAGE, which is not a release tag"
 fi
 
 TARBALL="kitterm-${VERSION}-macos-universal.tar.gz"
