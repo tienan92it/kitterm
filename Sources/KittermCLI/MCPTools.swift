@@ -139,7 +139,7 @@ enum MCPTools {
                 "Read what a session's pane shows right now, rendered at its real size — the screen a human sees, not the raw byte stream. Use this before typing into a TUI such as Claude Code: it tells you whether the prompt is empty, what a dialog offers, and where the cursor is. Returns {cols, rows, cursor:{row,col}, lines}. By default a dim run is wrapped in {dim}…{/dim} (Claude Code's ghost suggestion on an empty prompt is dim, not typed text) and an inverse run in {inv}…{/inv}; pass styles:false for plain text.",
                 properties: [
                     "session": idProp,
-                    "tail": ["type": "integer", "description": "Bytes of recent output to render (default 65536, max 262144). Raise it if the screen looks incomplete."],
+                    "tail": ["type": "integer", "description": "Bytes of recent output to render (default and max: all that the daemon keeps, 4194304). A smaller value can lose rows that a TUI painted earlier."],
                     "cols": ["type": "integer", "description": "Override the pane width"],
                     "rows": ["type": "integer", "description": "Override the pane height"],
                     "styles": ["type": "boolean", "description": "Mark dim and inverse runs (default true)"],

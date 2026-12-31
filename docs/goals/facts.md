@@ -286,6 +286,23 @@ decision moves to `docs/adr/`.
 
 ## Crew pane
 
+- Claude Code 2.1.358 clears the screen once, at its start, then repaints
+  only the cells that change. The oldest visible cell is 346 KiB of output
+  back at the median and 3.1 MiB at p99 (208 archived streams), so a render
+  of a short tail loses the input box and the status bar. A session with
+  over 4 MiB of output can still lose rows: the ring holds no more
+  (2026-12-31, PR #233).
+- Claude Code 2.1.358 shows no elapsed count on the spinner line for about
+  the first 4 s of a turn, and puts a running hook's text before the count.
+  It prints `esc to interrupt` in the status bar, unlike 2.1.292
+  (2026-12-31, PR #233).
+- Each `screen_state` call writes to `~/.kitterm/screen-state.log`, and each
+  `unknown` answer replaces the oldest of 50 saved samples. A script that
+  polls a pane pushed out every earlier sample. Poll with a scratch
+  `KITTERM_STATE_DIR` and `kitterm mcp --port 3418` (2026-12-31, PR #233).
+- `agentModel` of a session row needs the kitterm hooks and one answered
+  turn; else the field is absent. Seen live for `claude` only
+  (2026-12-31, PR #233).
 - A pane's login shell sets `PATH` again, so a fake agent that sits first
   on the daemon's `PATH` does not start: the real one does. A real `agy`
   updates itself in the background when it starts (1.5.30 to 1.6.6). For a
@@ -564,6 +581,13 @@ decision moves to `docs/adr/`.
 
 ## Foreman
 
+- A foreman from `kitterm foreman start --agent claude` (v0.57.2) ran a
+  one-round goal with no help: start to pull request ready in about 2.5
+  minutes, and the cleanup after "merged". It used a scratch project, a
+  scratch daemon, a bare `origin` on disk and a local script as `gh`. The
+  global agent hooks report to 3418, so a scratch project needs hooks for
+  the scratch port in its own `.claude/settings.json`. Not tested: a
+  repository with CI, `agy`, `gemini`, a failed round (2026-12-31, live test).
 - Claude Code 2.1.322 can write its `cost-state` line before the last
   `assistant` line of the session. `TranscriptBill` then reads the bill
   as stale and answers `noCostStateLine`, and no later bill comes once

@@ -90,16 +90,25 @@ enum SkillHistory {
             "ea84909ea6988c941af9a1bcf24f3f60d51e39b07ceab51d1f5600c7b0c2c866",  // gemini
             "c11a033fddb7f147fadb7d64b834adfb8d53e9421156d78658a1d84a0c23dfdf",  // claude
             "8946785b45bccfd9ff2a00b3a15ed6bdb70abf0752f9d6b6d3b7c0527d09be73",  // claude, reads SKILL.md after the reload
+            "c471cfb6071f1851922150fb91f82f03163d0464fce7d6b8f097e12b502f5db4",  // agy, names no model
+            "0c99c4da4826c520e994618f618f071bff71ae3f556d468e187e624906336cec",  // gemini, names no model
+            "23a4ee8729c9ad3cd0fb8d7db1745f6bdd19f310f9b5a2cc4689c72e747aa37d",  // claude, names no model
         ],
         "review-crew/SKILL.md": [
             "3b6fb2133a070a4bd943160154c77c46fa92935cc4ab6f669f6e48c660a714e1",  // agy
             "d142d06db2e74c23535a408f7db92c667255114ae74d610a8fa663c26319ef90",  // gemini
             "13ec1aacdfab4c00ad4128bc7be830e1938ca3f4c46f35cbcbd8173a867b9881",  // claude
+            "c6ac17dd1b5351525345760b3b40a41a1ffe523a11f42fa86855b6bd3b8a7192",  // agy, names no model
+            "cbf0da375e13c9e5354f70b48950acd8eb7ee791406be08f872d1b00783d07cb",  // gemini, names no model
+            "6b5c4a0619242b1f3ea5b7da22d65a21fa23b8fffd53a42ba4f3ffd5047f7571",  // claude, names no model
         ],
         "triage/SKILL.md": [
             "8459e964dc2a544a99f4e6b144c0ef904b8cb71a2503734d25f31fd176eea319",  // agy
             "b6d5fb9357d1bbf212dcd6f9321af8b93d89c70afc14341cdb39111907fd278f",  // gemini
             "9af0ee4040794533d68a030a5546feaa5d81d7ab79f2563b2df123052a032f64",  // claude
+            "484bbfbf409354eaadd50ffc1ffc4a906a04a7a03a56ce7541139f8354aea11d",  // agy, names no model
+            "e30b1f55fdc13016200c979d5c0f9c75269a7c6d40fa58eaa1b3ad92530f9805",  // gemini, names no model
+            "beaa97a4be68e121b1b48929b4e66bd38e32d67e4cdcadd1847215959fa39bc8",  // claude, names no model
         ],
         "foreman-loop/crew-settings.json": [
             "93fe2ce85b2a5bde474a77ddac1f4977bcea7ecd1bdd6df56f9672f8e2366f37"

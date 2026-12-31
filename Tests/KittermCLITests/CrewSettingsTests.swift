@@ -119,8 +119,8 @@ final class CrewSettingsTests: XCTestCase {
     // Chartered (foreman-consistency r1, goal.md "Charter"). Old: the one
     // text held `KITTERM_ROUND_GUARD=1 agy --model <id> --mode auto`. New:
     // each variant holds its own start line. Correction 1 of round 3: the
-    // `claude` line quotes the id, `--model '<id>'`, because zsh reads the
-    // `[1m]` of `claude-opus-5-5[1m]` as a glob; the other two are unchanged.
+    // `claude` line quotes the id, `--model '<id>'`, because zsh reads an
+    // ending such as `[1m]` as a glob; the other two are unchanged.
     func testTheSkillStartsTheCrewWithTheFile() throws {
         for agent in SkillAgent.allCases {
             let (guardPrefix, flag) = try XCTUnwrap(Self.guards[agent])

@@ -56,11 +56,10 @@ both commands. Replace the file's marker, then run the close again with
 
 ## Task list
 
-{{claude}}Keep a Claude Code task list beside the package, with `TaskCreate`,
-`TaskUpdate`, and `TaskList` (load them with `ToolSearch` when they sit
-deferred).{{agy,gemini}}Keep a task list beside the package when your agent provides task tools
-(`TaskCreate`/`TaskUpdate`/`TaskList` or equivalent).{{all}} `STATE.md` and the
-chore files stay the record; the task list is a view.
+Keep a task list only when the session offers task tools (`TaskCreate`,
+`TaskUpdate`, `TaskList`{{claude}}; load deferred ones with `ToolSearch`{{all}}); without them, skip
+every task-list instruction, and `STATE.md` and the chore files are the
+only record. With them, the task list is a view.
 
 - One task per open round or chore, subject `<project> / <slug> round
   <n>: <queue item> · PR #N` (a chore: `<project> / chore <slug>: <what>
@@ -253,8 +252,8 @@ no goal file sits directly under `docs/goals/`.
    is not a failure: call `wait_for_command` again with the same index. Read
    the exit code and the output of every check. A red floor makes the
    regression this round's job and pushes the queue item back; write the red
-   check in the record. Then start the agent with the model "The model"
-   below picks for the task, and the {{agy}}round guard{{gemini}}crew policy{{claude}}crew settings{{all}} (`docs/control-plane.md`):
+   check in the record. Then start the agent with the model that
+   "The model" below gives, and the {{agy}}round guard{{gemini}}crew policy{{claude}}crew settings{{all}} (`docs/control-plane.md`):
 
    ```
    {{agy}}send_input session=<id> text="KITTERM_ROUND_GUARD=1 agy --model <id> --mode auto"
@@ -380,19 +379,18 @@ percent.
 
 ### The model
 
-Name the model when you start the crew. Pick by the task, not by habit:
-
-| Task | Model | Why |
-|---|---|---|
-| Product code with tests; a design to implement; a round that reads a corpus | {{agy}}`gemini-4-neon-high`{{gemini}}`gemini-4-neon`{{claude}}`claude-fable-5-2`{{all}} (the default) | strong coding and reasoning at standard cost |
-| A document, a wording change, a README, a one-file fix with a clear diff | {{agy}}`gemini-4-hydrogen-medium`{{gemini}}`gemini-3.5-flash`{{claude}}`claude-sonnet-5-5`{{all}} | reading and writing prose; a lighter model does it at lower cost |
-| A repair that must hold a whole subsystem in view: a red floor across many files, a migration, a rename across the tree | {{agy}}`gemini-4-neon-xhigh`{{gemini}}`gemini-4-carbon`{{claude}}`claude-opus-5-5[1m]`{{all}} | deep reasoning across a large diff |
-| A mechanical script: capture screenshots, run a checklist, copy figures into a table | {{agy}}`gemini-4-hydrogen-low`{{gemini}}`gemini-3.5-flash-lite`{{claude}}`claude-haiku-5-5`{{all}} | fast and cheap; no judgment needed |
+A crew runs on your own model: the `agentModel` of your own pane in
+`list_sessions` or `get_session`. When that field is absent, start the
+agent without `--model`. Choose another model only when the human, the
+project's `facts.md` or the task gives a reason, for example a lighter
+model for a small text change or a stronger one for a hard design. Write
+the reason in one line of the round record or the chore line. A review
+crew and a triage session follow the same rule.
 
 `kitterm round close` writes the model in the round record's `Sessions:`
 line and in the chore line, so the cost has a model beside it. When a
-crew on a smaller model asks for a decision the task should not need, or
-fails its floor twice, the next round's fresh session runs on the default.
+crew on another model asks for a decision the task should not need, or
+fails its floor twice, the next round's fresh session runs on your model.
 
 ## Monitor
 

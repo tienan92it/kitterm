@@ -59,6 +59,9 @@ enum ScreenState {
         if let hit = firstMatch(workingRules, in: lines) {
             return Result(state: hit.rule.state, rule: hit.rule.name, line: hit.line)
         }
+        if programIsClaude(foregroundProgram), let line = liveSpinnerLine(lines: lines, cursor: cursor) {
+            return Result(state: .working, rule: Self.liveSpinnerRuleName, line: line)
+        }
         if programIsAgy(foregroundProgram), let hit = firstMatch(agyWorkingRules, in: lines) {
             return Result(state: hit.rule.state, rule: hit.rule.name, line: hit.line)
         }
@@ -145,6 +148,25 @@ enum ScreenState {
         ),
     ]
 
+    private static let liveSpinnerRuleName = "working: a spinner line above the input box"
+
+    /// `working-3` and `working-4` (2.1.358): the spinner line has no elapsed
+    /// count in the first seconds of a turn ("✳ Considering…"), and a running
+    /// hook's text comes before the count. With no count to prove the line is
+    /// live, its place does: it is the last line above the cursor that starts
+    /// in the first column, less the box's own "─" and "❯" rows. Text that
+    /// quotes a spinner line is indented or sits above a later "⏺" or "✻"
+    /// line. An agent that exited can leave its spinner line behind, so the
+    /// caller asks for `claude` in the foreground.
+    private static func liveSpinnerLine(lines: [String], cursor: Cursor) -> Line? {
+        let above = lines.prefix(max(0, cursor.row))
+        guard let index = above.lastIndex(where: { line in
+            guard let first = line.first else { return false }
+            return !first.isWhitespace && first != "─" && first != "❯"
+        }), matches(liveSpinnerPattern, lines[index]) else { return nil }
+        return Line(index: index, text: lines[index])
+    }
+
     /// Antigravity CLI working indicators, checked only when `agy` holds the
     /// foreground so Claude Code's "Esc to cancel" footer never false-matches.
     private static let agyWorkingRules: [Rule] = [
@@ -195,6 +217,11 @@ enum ScreenState {
 
     private static let spinnerPattern: NSRegularExpression = {
         try! NSRegularExpression(pattern: "…\\s?\\(\\d+s")
+    }()
+    /// No "·" before the "…": a finished line cut at the pane's edge,
+    /// "✻ Baked for 12s · done 10:5…", is not a spinner line.
+    private static let liveSpinnerPattern: NSRegularExpression = {
+        try! NSRegularExpression(pattern: "^[·✢✳✶✻✽*] [^·…]+…")
     }()
     private static let pendingToolCallPattern: NSRegularExpression = {
         try! NSRegularExpression(pattern: "^⏺\\s.*\\d+s$")

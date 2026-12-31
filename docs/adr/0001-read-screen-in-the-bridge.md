@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-09-04).
+Accepted (2026-09-04). The read limit is 4 MiB since 2026-12-31 (PR #233).
 
 ## Context
 
@@ -73,7 +73,7 @@ We render the screen in the MCP bridge process.
   `X-Kitterm-Cols`, `X-Kitterm-Rows`, `X-Kitterm-Start`, and
   `X-Kitterm-Head` headers. The session row also carries `cols` and
   `rows`. The route reads the ring under the same lock the command-output
-  route uses, on the loop, with the same 256 KiB cap.
+  route uses, on the loop. Its default and cap are the whole 4 MiB ring.
 - The bridge gains a `read_screen` tool. It calls the route, renders the
   bytes at the pane's real size (or a size the caller overrides), and
   returns the grid as JSON: `cols`, `rows`, `cursor`, `lines`. With
@@ -129,12 +129,15 @@ Bad, and accepted:
   prompt use; a full emulator was not the goal. The fixture tests are the
   contract.
 - Every `read_screen` re-renders the tail from a blank grid. There is no
-  incremental state between calls. Measured in a debug build on an Apple
-  Silicon laptop, the default 64 KiB tail renders in about 15 ms and the
-  256 KiB cap in about 65 ms, in the bridge process, off the daemon's loop.
+  incremental state between calls. Measured in a release build on an
+  Apple Silicon laptop, a fetch and render of 64 KiB takes about 2 ms and of
+  the full 4 MiB ring about 91 ms, in the bridge process, off the daemon's
+  loop.
   A foreman can afford that on every check.
-- A screen that was last fully redrawn more than `tail` bytes ago renders
-  incomplete. The caller can raise `tail` to the route's 256 KiB cap.
+- A row last painted more than `tail` bytes ago is lost. The default is the
+  whole ring, because Claude Code repaints only the cells that change. A row
+  painted more than 4 MiB of output ago is not in the ring, and no `tail`
+  brings it back.
 - The daemon exposes one more byte route. It sits behind the same access
   policy as the command-output route and reveals nothing that route did
   not already reveal.

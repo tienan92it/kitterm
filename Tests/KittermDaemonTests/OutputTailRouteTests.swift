@@ -105,9 +105,33 @@ final class OutputTailRouteTests: XCTestCase {
         // Past the cap, the cap wins; below one, one.
         let (capped, _, cappedBody) = try await get("/api/sessions/\(id.uuidString)/output?tail=999999999")
         XCTAssertEqual(capped, 200)
-        XCTAssertLessThanOrEqual(cappedBody.count, KittermConstants.apiCommandOutputMaxBytes)
+        XCTAssertLessThanOrEqual(cappedBody.count, KittermConstants.apiOutputTailMaxBytes)
         let (_, _, one) = try await get("/api/sessions/\(id.uuidString)/output?tail=0")
         XCTAssertEqual(one.count, 1)
+    }
+
+    /// With no `tail` the route answers the whole ring; an explicit `tail`
+    /// is exact, past the cap of the command-output route too.
+    func testNoTailAnswersTheWholeRingAndAnExplicitTailIsExact() async throws {
+        XCTAssertEqual(KittermConstants.apiOutputTailMaxBytes, KittermConstants.sessionLogBytes)
+        XCTAssertEqual(KittermConstants.apiCommandOutputMaxBytes, 256 * 1024, "the other routes keep their cap")
+        let path = "/api/sessions/\(id.uuidString)/output"
+
+        feed("FIRST" + String(repeating: "a", count: 600 * 1024) + "END")
+        let (_, headers, whole) = try await get(path)
+        XCTAssertEqual(headers["x-kitterm-start"], "0")
+        XCTAssertGreaterThan(whole.count, 600 * 1024)
+        XCTAssertNotNil(whole.range(of: Data("FIRST".utf8)))
+        for tail in [100, 64 * 1024, 256 * 1024, 512 * 1024] {
+            let (_, _, body) = try await get("\(path)?tail=\(tail)")
+            XCTAssertEqual(body.count, tail)
+        }
+
+        feed(String(repeating: "b", count: KittermConstants.sessionLogBytes))
+        let (_, _, full) = try await get(path)
+        XCTAssertEqual(full.count, KittermConstants.sessionLogBytes)
+        let (_, _, over) = try await get("\(path)?tail=999999999")
+        XCTAssertEqual(over.count, KittermConstants.sessionLogBytes)
     }
 
     func testSizeFollowsAResize() async throws {
