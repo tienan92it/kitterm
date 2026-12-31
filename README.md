@@ -45,7 +45,7 @@ A tab is a real shell with a TTY: job control, `Ctrl+C`, and TUIs work locally.
 ### Linux
 
 ```sh
-V=$(curl -fsSL https://api.github.com/repos/tienan92it/kitterm/releases/latest | grep '"tag_name"' | cut -d'"' -f4)
+V=$(curl -fsSL -o /dev/null -w '%{url_effective}\n' https://github.com/tienan92it/kitterm/releases/latest | sed -n 's|^https://github\.com/.*/releases/tag/\(v[0-9][0-9.]*\)$|\1|p')
 ARCH=amd64        # or arm64
 curl -fsSL -o kitterm.tar.gz \
   https://github.com/tienan92it/kitterm/releases/download/$V/kitterm-$V-linux-$ARCH.tar.gz
