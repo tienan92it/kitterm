@@ -1,0 +1,1 @@
+- 2027-01-01 · on a phone, the keyboard button sits directly above the gear, a setting gives the opacity of both buttons, and the key row has an Enter key at its right end; a desktop page does not change (claude-opus-5-6) · PR #235 · Cost: $4.49 · 6186k in (96% cached) · 62k out · 0h 27m
