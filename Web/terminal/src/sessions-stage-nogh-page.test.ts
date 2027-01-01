@@ -18,7 +18,7 @@ const routes: Record<string, unknown> = {
   "/api/projects": { projects: [kitterm] },
   "/api/projects/kitterm/knowledge": {
     ok: true, project: "kitterm",
-    goals: [{ slug: "demo-backend", goal: "the demo trades", status: "active", round: 2, budget: 3, pullRequest: 2888, tasks: [{ slug: "replica-reclaim", state: "pending" }] }],
+    goals: [{ slug: "catalog-sync", goal: "the catalog syncs", status: "active", round: 2, budget: 3, pullRequest: 1408, tasks: [{ slug: "thumbnail-clean", state: "pending" }] }],
   },
   "/api/projects/kitterm/pulls": { ok: true, project: "kitterm", pulls: [], reason: "gh is not on PATH" },
   "/api/approvals": { approvals: [] },
@@ -48,7 +48,7 @@ describe("no gh on the machine", () => {
   it("prints the pull request number as a link, with no state word, and the stage from STATE.md", () => {
     const goal = page.root.querySelector(".goal-line")!;
     const cell = goal.querySelector(".pr")!;
-    expect([cell.textContent, cell.querySelector("a")?.href, cell.querySelector(".pr-words"), cell.querySelector(".pr-word")]).toEqual(["PR #2888", `${BASE}2888`, null, null]);
+    expect([cell.textContent, cell.querySelector("a")?.href, cell.querySelector(".pr-words"), cell.querySelector(".pr-word")]).toEqual(["PR #1408", `${BASE}1408`, null, null]);
     expect(goal.querySelector(".state")?.textContent).toBe("[plan]");
     // The project's line keeps its path and its counts.
     expect(page.root.querySelector(".line-project")?.querySelector(".line-detail")?.textContent).toBe("~/Workspace/kitterm · 1 plan");

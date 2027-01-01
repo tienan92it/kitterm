@@ -31,7 +31,7 @@ const goals: StagedSummary[] = [
   }),
   goal("foreman-scope", { tasks: [{ slug: "scope-in-the-texts", state: "done", round: 1 }] }),
   goal("green-ci-again", { tasks: [{ slug: "one-more-run", state: "pending" }, { slug: "twenty-green-runs", state: "failed", round: 2 }, { slug: "first-run", state: "done", round: 1 }] }),
-  goal("demo-backend", { proposals: 20, round: 2 }),
+  goal("catalog-sync", { proposals: 14, round: 2 }),
   goal("cost-per-round", {
     status: "done", round: 4, budget: 4,
     tasks: [{ slug: "the-join-checks-its-pane", state: "done", round: 4, pr: 182 }, { slug: "the-ledger-prints-api-time", state: "done", round: 3, pr: 160 }],
@@ -39,7 +39,7 @@ const goals: StagedSummary[] = [
   }),
 ];
 const pulls: PullRequest[] = [
-  pull(2888, "goal/demo-backend", { ci: "passing" }),
+  pull(1408, "goal/catalog-sync", { ci: "passing" }),
   pull(185, "goal/sessions-workflow", { draft: true, ci: "pending" }),
   pull(182, "fix/the-join", { state: "merged" }),
   pull(180, "goal/foreman-scope", { ci: "passing" }),
@@ -75,7 +75,7 @@ describe("a goal line", () => {
   it("prints exactly one stage word, with the mark of its stage, in the order blocked, review, build, plan, done", () => {
     expect(goalLines.map((l) => [l.name, l.state?.tag, l.state?.family])).toEqual([
       ["green-ci-again", "[blocked]", "failed"],
-      ["demo-backend", "[blocked]", "attention"],
+      ["catalog-sync", "[blocked]", "attention"],
       ["foreman-scope", "[review]", "attention"],
       ["sessions-workflow", "[build]", "running"],
       ["command-failed-event", "[plan]", "pending"],
@@ -86,7 +86,7 @@ describe("a goal line", () => {
   it("is named by its slug, with its purpose after it, or the reason when it is blocked", () => {
     expect(goalLines.map((l) => l.detail)).toEqual([
       "CI fails on PR #156",
-      "20 proposals wait on you",
+      "14 proposals wait on you",
       "the purpose of foreman-scope",
       "the purpose of sessions-workflow",
       "the purpose of command-failed-event",
@@ -99,9 +99,9 @@ describe("a goal line", () => {
 
   it("prints its pull request as a link to the pull request's page, with the state words and the one word a phone keeps", () => {
     const pr = (name: string) => named(lines, name).facts.find((f) => f.kind === "pr");
-    expect(["green-ci-again", "demo-backend", "foreman-scope", "sessions-workflow", "cost-per-round"].map((name) => [pr(name)?.text, pr(name)?.href, pr(name)?.words, pr(name)?.word])).toEqual([
+    expect(["green-ci-again", "catalog-sync", "foreman-scope", "sessions-workflow", "cost-per-round"].map((name) => [pr(name)?.text, pr(name)?.href, pr(name)?.words, pr(name)?.word])).toEqual([
       ["PR #156", `${BASE}156`, ["ready", "CI ✗"], "CI ✗"],
-      ["PR #2888", `${BASE}2888`, ["ready", "CI ✓"], "CI ✓"],
+      ["PR #1408", `${BASE}1408`, ["ready", "CI ✓"], "CI ✓"],
       ["PR #180", `${BASE}180`, ["ready", "CI ✓"], "CI ✓"],
       ["PR #185", `${BASE}185`, ["draft", "CI …"], "draft"],
       ["PR #182", `${BASE}182`, ["merged"], "merged"],
@@ -138,7 +138,7 @@ describe("a goal line", () => {
     expect(last("command-failed-event")).toEqual(["counter:r0/3"]);
     expect(last("cost-per-round")).toEqual([]);
     // A blocked line with no dated wait keeps its counter.
-    expect(last("demo-backend")).toEqual(["counter:r2/3"]);
+    expect(last("catalog-sync")).toEqual(["counter:r2/3"]);
   });
 });
 
@@ -228,16 +228,16 @@ describe("the closed defaults (approved rule 3)", () => {
 });
 
 describe("a scope line", () => {
-  const W = "/Users/an/Workspace/NgheNhanTrading";
-  const mono: ProjectSummary = { id: "mono", name: "nghenhan-monorepo", root: `${W}/nghenhan-monorepo`, registered: true, knowledge: "docs/goals", pullRequestBase: BASE };
-  const mdp: ProjectSummary = { id: "mdp", name: "market-data-pipeline", root: `${W}/market-data-pipeline`, registered: true, knowledge: "docs/goals", pullRequestBase: BASE };
+  const W = "/Users/an/Workspace/acme";
+  const mono: ProjectSummary = { id: "mono", name: "storefront", root: `${W}/storefront`, registered: true, knowledge: "docs/goals", pullRequestBase: BASE };
+  const mdp: ProjectSummary = { id: "mdp", name: "data-pipeline", root: `${W}/data-pipeline`, registered: true, knowledge: "docs/goals", pullRequestBase: BASE };
   const backend: ProjectSummary = { id: "backend", name: "backend", root: `${W}/backend`, registered: true, knowledge: "docs/goals", pullRequestBase: BASE };
   const of: Record<string, StagedSummary[]> = {
-    mono: [{ project: "mono", slug: "demo-app", status: "active" }, { project: "mono", slug: "demo-frontend", status: "active", proposals: 3 }],
-    mdp: [{ project: "mdp", slug: "bars", status: "done" }, { project: "mdp", slug: "ticks", status: "done" }],
-    backend: [{ project: "backend", slug: "reset-index", status: "active" }],
+    mono: [{ project: "mono", slug: "shop-app", status: "active" }, { project: "mono", slug: "checkout-page", status: "active", proposals: 3 }],
+    mdp: [{ project: "mdp", slug: "feeds", status: "done" }, { project: "mdp", slug: "totals", status: "done" }],
+    backend: [{ project: "backend", slug: "retry-email", status: "active" }],
   };
-  const crewRow: ModelRow = { id: "s-m", name: "crew", cwd: mono.root!, mergedState: "working", project: ref(mono), labels: { goal: "demo-app" }, lastOutputAt: NOW };
+  const crewRow: ModelRow = { id: "s-m", name: "crew", cwd: mono.root!, mergedState: "working", project: ref(mono), labels: { goal: "shop-app" }, lastOutputAt: NOW };
   const lines = linesOf(build({ rows: [crewRow], projects: [backend, mdp, mono], goalsOf: (id) => of[id] ?? null, pullsOf: () => ({ ok: true, readAt: NOW, pulls: [] }) }));
 
   it("prints a lone project's path and its goals counted by stage, in the stage order", () => {
@@ -249,18 +249,18 @@ describe("a scope line", () => {
 
   it("prints a workspace's path, its projects and the counts of all their goals, and each project's own counts", () => {
     expect(lines.filter((l) => l.kind === "workspace" || l.kind === "project").map((l) => [l.kind, l.name, l.detail])).toEqual([
-      ["workspace", "NgheNhanTrading", "~/Workspace/NgheNhanTrading · 3 projects · 1 blocked · 1 build · 1 plan · 2 done"],
+      ["workspace", "acme", "~/Workspace/acme · 3 projects · 1 blocked · 1 build · 1 plan · 2 done"],
       // The project whose goal waits on the human first, the done one last.
-      ["project", "nghenhan-monorepo", "1 blocked · 1 build"],
+      ["project", "storefront", "1 blocked · 1 build"],
       ["project", "backend", "1 plan"],
-      ["project", "market-data-pipeline", "2 done"],
+      ["project", "data-pipeline", "2 done"],
     ]);
   });
 
   it("gives the workspace a triangle that folds everything under it", () => {
     const head = lines[0];
     expect(head.kind === "workspace" && head.children).toBe(true);
-    expect(visibleLines(lines, new Set([head.key])).map((l) => l.name)).toEqual(["NgheNhanTrading"]);
+    expect(visibleLines(lines, new Set([head.key])).map((l) => l.name)).toEqual(["acme"]);
   });
 });
 

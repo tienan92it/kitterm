@@ -264,9 +264,9 @@ describe("goalPull: the mapping", () => {
   });
 
   it("maps by a pr: label of a session under the goal", () => {
-    const other = pull({ number: 616, headRefName: "feat/demo" });
-    expect(goalPull(goal(), [crew({}, { pr: "616" })], [other])).toEqual({ number: 616, by: "label", pull: other });
-    expect(goalPull(goal(), [row("x", { goal: "cost-per-round", pr: "616" })], [other])).toBeNull();
+    const other = pull({ number: 342, headRefName: "feat/demo" });
+    expect(goalPull(goal(), [crew({}, { pr: "342" })], [other])).toEqual({ number: 342, by: "label", pull: other });
+    expect(goalPull(goal(), [row("x", { goal: "cost-per-round", pr: "342" })], [other])).toBeNull();
   });
 
   it("maps by the latest round record, then by a task line", () => {
@@ -283,16 +283,16 @@ describe("goalPull: the mapping", () => {
   });
 
   it("a merged pull request found only by a record does not make the goal done", () => {
-    const summary = goal({ rounds: [{ number: 1, pr: 614, correction: false }], tasks: [{ slug: "next", state: "pending" }] });
-    const merged = pull({ number: 614, state: "merged", headRefName: "feat/real-app-prune" });
+    const summary = goal({ rounds: [{ number: 1, pr: 341, correction: false }], tasks: [{ slug: "next", state: "pending" }] });
+    const merged = pull({ number: 341, state: "merged", headRefName: "feat/old-page-prune" });
     expect(goalStage(summary, [], [merged])).toEqual({ stage: "plan" });
     expect(pullStateWords(goalPull(summary, [], [merged])!.pull)).toEqual(["merged"]);
   });
 
   it("an open pull request found by a record still decides review and CI", () => {
-    const summary = goal({ rounds: [{ number: 1, pr: 614, correction: false }] });
-    expect(goalStage(summary, [], [pull({ number: 614, draft: false, headRefName: "feat/x" })]).stage).toBe("review");
-    expect(goalStage(summary, [], [pull({ number: 614, ci: "failing", headRefName: "feat/x" })]).cause).toBe("failure");
+    const summary = goal({ rounds: [{ number: 1, pr: 341, correction: false }] });
+    expect(goalStage(summary, [], [pull({ number: 341, draft: false, headRefName: "feat/x" })]).stage).toBe("review");
+    expect(goalStage(summary, [], [pull({ number: 341, ci: "failing", headRefName: "feat/x" })]).cause).toBe("failure");
   });
 });
 
@@ -333,7 +333,7 @@ describe("reviewLine", () => {
   const answer = (pulls: PullRequest[]): PullsAnswer => ({ ok: true, readAt: NOW, pulls });
   const backend = { id: "backend", name: "backend" };
   const scope = goal({ slug: "foreman-scope" });
-  const demo: StagedSummary = { project: "backend", slug: "demo-backend", status: "active" };
+  const demo: StagedSummary = { project: "backend", slug: "catalog-sync", status: "active" };
 
   it("lists the ready pull requests with their project and goal, then the drafts", () => {
     const line = reviewLine([
@@ -343,14 +343,14 @@ describe("reviewLine", () => {
         rows: [],
         pulls: answer([pull(), pull({ number: 180, draft: false, ci: "passing", headRefName: "goal/foreman-scope", url: "https://github.com/tienan92it/kitterm/pull/180" })]),
       },
-      { project: backend, goals: [demo], rows: [], pulls: answer([pull({ number: 2899, draft: false, ci: "pending", headRefName: "goal/demo-backend", url: undefined })]) },
+      { project: backend, goals: [demo], rows: [], pulls: answer([pull({ number: 1419, draft: false, ci: "pending", headRefName: "goal/catalog-sync", url: undefined })]) },
     ]);
     // Chartered in round 7 (`corpus/02-review-rows.md`): a row carries its
     // title, words, size and wait too (`sessions-review-rows.test.ts`),
     // and the header counts `2 ready`.
     expect(line.ready).toMatchObject([
       { number: 180, href: "https://github.com/tienan92it/kitterm/pull/180", ci: "CI ✓", project, goal: "foreman-scope", label: "foreman-scope" },
-      { number: 2899, href: null, ci: "CI …", project: backend, goal: "demo-backend", label: "demo-backend" },
+      { number: 1419, href: null, ci: "CI …", project: backend, goal: "catalog-sync", label: "catalog-sync" },
     ]);
     expect(line.drafts).toMatchObject([{ number: 185, href: "https://github.com/tienan92it/kitterm/pull/185", ci: null, project, goal: "sessions-workflow", label: "sessions-workflow" }]);
     expect(reviewHead(line)).toBe("2 ready");
@@ -374,9 +374,9 @@ describe("reviewLine", () => {
 
   it("lists a ready pull request whose CI fails, and one found by a label", () => {
     const line = reviewLine([
-      { project, goals: [goal()], rows: [crew({}, { pr: "616" })], pulls: answer([pull({ number: 616, draft: false, ci: "failing", headRefName: "feat/demo" })]) },
+      { project, goals: [goal()], rows: [crew({}, { pr: "342" })], pulls: answer([pull({ number: 342, draft: false, ci: "failing", headRefName: "feat/demo" })]) },
     ]);
-    expect(line.ready.map((p) => [p.number, p.ci])).toEqual([[616, "CI ✗"]]);
+    expect(line.ready.map((p) => [p.number, p.ci])).toEqual([[342, "CI ✗"]]);
   });
 
   it("lists a chore's pull request with its kind and slug", () => {
@@ -411,7 +411,7 @@ describe("reviewLine", () => {
       {
         project,
         goals: [goal(), scope],
-        rows: [crew({}, { pr: "616" })],
+        rows: [crew({}, { pr: "342" })],
         pulls: answer([
           pull({ number: 190, draft: true, headRefName: "chore/readme" }),
           pull({ number: 188, draft: false, ci: "failing", headRefName: "chore/ci-cache" }),
@@ -422,13 +422,13 @@ describe("reviewLine", () => {
           pull({ number: 64, draft: false, headRefName: "feat/live-upgrade" }),
         ]),
       },
-      { project: backend, goals: [demo], rows: [], pulls: answer([pull({ number: 2899, draft: false, headRefName: "goal/demo-backend" })]) },
+      { project: backend, goals: [demo], rows: [], pulls: answer([pull({ number: 1419, draft: false, headRefName: "goal/catalog-sync" })]) },
     ]);
     expect(line.ready.map((p) => [p.project.id, p.number, p.goal, p.label, p.ci])).toEqual([
       ["kitterm", 188, null, "chore ci-cache", "CI ✗"],
       ["kitterm", 180, "foreman-scope", "foreman-scope", "CI ✓"],
       ["kitterm", 64, null, "feat live-upgrade", null],
-      ["backend", 2899, "demo-backend", "demo-backend", null],
+      ["backend", 1419, "catalog-sync", "catalog-sync", null],
     ]);
     expect(line.drafts.map((p) => [p.number, p.goal, p.label])).toEqual([
       [190, null, "chore readme"],

@@ -34,7 +34,7 @@ import {
  * 50 sessions unbilled, `kitterm` $850.51 with its worktrees folded in.
  */
 const W = "/Users/antran/Workspace";
-const NNT = `${W}/NgheNhanTrading`;
+const NNT = `${W}/SampleWebStores`;
 const NOW = new Date(2026, 8, 16, 15, 0, 0).getTime();
 const MIN = 60_000;
 
@@ -49,10 +49,10 @@ const project = (id: string, name: string, root: string, costUSD: number, t: Usa
 
 const kitterm = project("kitterm", "kitterm", `${W}/kitterm`, 850.51, tokens(1_200_000, 3_000_000, 40_000_000, 260_000_000), { sessions: 61, unbilledSessions: 30, apportionedUSD: 300.12 });
 const home = project("antran", "antran", "/Users/antran", 89.47, tokens(100_000, 200_000, 4_000_000, 20_000_000), { registered: false });
-const nnt = project("nghenhantrading", "NgheNhanTrading", NNT, 68.43, tokens(50_000, 100_000, 2_000_000, 12_000_000), { registered: false });
-const mdp = project("mdp", "market-data-pipeline", `${NNT}/market-data-pipeline`, 13.35, tokens(10_000, 20_000, 500_000, 3_000_000));
-const diagram = project("diagram-generation", "diagram-generation", `${W}/diagram-generation`, 34.84, tokens(20_000, 40_000, 1_000_000, 6_000_000), { registered: false });
-const mt5 = project("mt5", "nghenhan-mt5", `${NNT}/nghenhan-mt5`, 0, tokens(0, 0, 0, 0), { sessions: 1, unbilledSessions: 1 });
+const nnt = project("samplewebstores", "SampleWebStores", NNT, 71.20, tokens(50_000, 100_000, 2_000_000, 12_000_000), { registered: false });
+const mdp = project("mdp", "media-asset-pipeline", `${NNT}/media-asset-pipeline`, 14.60, tokens(10_000, 20_000, 500_000, 3_000_000));
+const banner = project("banner-generator", "banner-generator", `${W}/banner-generator`, 33.90, tokens(20_000, 40_000, 1_000_000, 6_000_000), { registered: false });
+const orders = project("orders", "orders-admin", `${NNT}/orders-admin`, 0, tokens(0, 0, 0, 0), { sessions: 1, unbilledSessions: 1 });
 
 /** Thirty days ending 16 Sep, with the shape round 2 read: a $99.95 peak on
  * 11 Sep and three silent days before the 15th. */
@@ -78,7 +78,7 @@ const report: UsageDaily = {
   recordedSessions: 118,
   days: days(),
   totals: { costUSD: 1084.03, apportionedUSD: 329.67, tokens: tokens(1_400_000, 3_400_000, 48_000_000, 301_000_000), sessions: 168, unbilledSessions: 50 },
-  projects: [kitterm, home, nnt, diagram, mdp, mt5],
+  projects: [kitterm, home, nnt, banner, mdp, orders],
 };
 
 const emptyReport: UsageDaily = {
@@ -196,34 +196,34 @@ describe("the numbers on the headings", () => {
   it("prints a project's dollars from the bucket at its root, and no cache share", () => {
     // Chartered by `agent-dashboard` round 6 (plan.md row 7: "The cache
     // share leaves every heading"): the three strings read `$850.51 · 86%
-    // cached` and `$13.35 · 85% cached` before; the dollars and the lookup
+    // cached` and `$14.60 · 85% cached` before; the dollars and the lookup
     // by root are what the assertion keeps.
     expect(costLabel(projectUsage(report, `${W}/kitterm`))).toBe("$850.51");
     expect(costLabel(projectUsage(report, `${W}/kitterm/`))).toBe("$850.51");
-    expect(costLabel(projectUsage(report, `${NNT}/market-data-pipeline`))).toBe("$13.35");
+    expect(costLabel(projectUsage(report, `${NNT}/media-asset-pipeline`))).toBe("$14.60");
     expect(costLabel(projectUsage(report, `${W}/kitterm`))).not.toContain("cached");
   });
 
   it("prints $0.00 for a project the report does not name and no share for one with no input", () => {
-    expect(projectUsage(report, `${NNT}/trading-data-api`)).toBeNull();
+    expect(projectUsage(report, `${NNT}/shop-reports-api`)).toBeNull();
     expect(costLabel(null)).toBe("$0.00");
-    expect(costLabel(projectUsage(report, `${NNT}/nghenhan-mt5`))).toBe("$0.00");
+    expect(costLabel(projectUsage(report, `${NNT}/orders-admin`))).toBe("$0.00");
     expect(projectUsage(null, `${W}/kitterm`)).toBeNull();
     expect(projectUsage(report, undefined)).toBeNull();
   });
 
   it("sums a workspace from the projects under its directory and the sessions in the directory itself", () => {
     const sum = workspaceUsage(report, NNT, [NNT])!;
-    expect(sum.costUSD).toBeCloseTo(68.43 + 13.35, 2);
-    expect(sum.sessions).toBe(nnt.sessions + mdp.sessions + mt5.sessions);
+    expect(sum.costUSD).toBeCloseTo(71.20 + 14.60, 2);
+    expect(sum.sessions).toBe(nnt.sessions + mdp.sessions + orders.sessions);
     expect(sum.unbilledSessions).toBe(1);
-    // Chartered by `agent-dashboard` round 6: read `$81.78 · 85% cached`.
-    expect(costLabel(sum)).toBe("$81.78");
+    // Chartered by `agent-dashboard` round 6: read `$85.80 · 85% cached`.
+    expect(costLabel(sum)).toBe("$85.80");
     // A workspace that holds `Workspace/kitterm` and the discovered
-    // `diagram-generation`, were it headed, would take both and not the
+    // `banner-generator`, were it headed, would take both and not the
     // deeper workspace's projects.
     const ws = workspaceUsage(report, W, [W, NNT])!;
-    expect(ws.costUSD).toBeCloseTo(850.51 + 34.84, 2);
+    expect(ws.costUSD).toBeCloseTo(850.51 + 33.90, 2);
     expect(workspaceUsage(report, "/elsewhere", ["/elsewhere"])).toBeNull();
     expect(workspaceUsage(null, NNT, [NNT])).toBeNull();
   });

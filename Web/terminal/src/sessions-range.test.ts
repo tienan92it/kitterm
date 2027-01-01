@@ -69,14 +69,14 @@ describe("WHERE", () => {
     const p7 = at("project", week);
     expect(cells(p7)).toEqual([
       ["kitterm", "$70.00", "2 goals", "2 PRs", "$35.00/PR"],
-      ["market-data-pipeline", DASH, "1 goal", DASH, DASH],
+      ["media-asset-pipeline", DASH, "1 goal", DASH, DASH],
       ["no project", "$5.00", "7%", DASH, DASH],
     ]);
     expect(p7.summary).toBe("$70.00 in 2 repositories · 2 merged PRs · 500 lines · 1 release");
     const p90 = at("project", quarter);
     expect(cells(p90)).toEqual([
       ["kitterm", "$170.00", "2 goals", "4 PRs", "$42.50/PR"],
-      ["market-data-pipeline", "$20.00", "1 goal", DASH, DASH],
+      ["media-asset-pipeline", "$20.00", "1 goal", DASH, DASH],
       ["no project", "$5.00", "3%", DASH, DASH],
     ]);
     expect(p90.summary).toBe("$190.00 in 2 repositories · 4 merged PRs · 2,000 lines · 2 releases");
@@ -180,14 +180,14 @@ describe("the tree", () => {
       ["kitterm", ["$70.00"]],
       ["alpha", ["$17.00"]],
       ["beta", ["–"]],
-      ["market-data-pipeline", ["$0.00"]],
+      ["media-asset-pipeline", ["$0.00"]],
       ["gamma", ["–"]],
     ]);
     expect(goalFacts(r90)).toEqual([
       ["kitterm", ["$170.00"]],
       ["alpha", ["$30.00"]],
       ["beta", ["$5.00"]],
-      ["market-data-pipeline", ["$20.00"]],
+      ["media-asset-pipeline", ["$20.00"]],
       ["gamma", ["$20.00"]],
     ]);
   });

@@ -32,7 +32,7 @@ const zero: UsageTokens = { input: 0, output: 0, cacheCreation: 0, cacheRead: 0,
 const tokens = (input: number, cacheRead: number): UsageTokens => ({ input, output: 100, cacheCreation: 0, cacheRead, requests: 3 });
 
 const kittermRef: ProjectRef = { id: "kitterm", name: "kitterm", root: `${W}/kitterm`, registered: true };
-const mdpRef: ProjectRef = { id: "mdp", name: "market-data-pipeline", root: `${W}/NgheNhanTrading/market-data-pipeline`, registered: true };
+const mdpRef: ProjectRef = { id: "mdp", name: "data-pipeline", root: `${W}/acme/data-pipeline`, registered: true };
 const notesRef: ProjectRef = { id: "notes", name: "notes", root: `${W}/notes`, registered: true };
 const projects: ProjectSummary[] = [
   { ...kittermRef, knowledge: "docs/goals" },
@@ -40,8 +40,8 @@ const projects: ProjectSummary[] = [
   { ...notesRef, knowledge: "docs/goals" },
 ];
 
-/** Thirty days: kitterm $976.74, the pipeline $38.91, a home directory
- * $89.47 that no listed project holds, 20.9 API hours over $900 of
+/** Thirty days: kitterm $976.74, the pipeline $36.48, a home directory
+ * $91.90 that no listed project holds, 20.9 API hours over $900 of
  * measured sessions. */
 const report: UsageDaily = {
   ok: true,
@@ -61,8 +61,8 @@ const report: UsageDaily = {
   ],
   projects: [
     { id: "kitterm", name: "kitterm", root: `${W}/kitterm`, registered: true, costUSD: 976.74, apportionedUSD: 0, tokens: tokens(1, 1), sessions: 92, unbilledSessions: 0 },
-    { id: "mdp", name: "market-data-pipeline", root: `${W}/NgheNhanTrading/market-data-pipeline`, registered: true, costUSD: 38.91, apportionedUSD: 0, tokens: tokens(1, 1), sessions: 10, unbilledSessions: 0 },
-    { id: "antran", name: "antran", root: "/Users/antran", registered: false, costUSD: 89.47, apportionedUSD: 0, tokens: tokens(1, 1), sessions: 12, unbilledSessions: 0 },
+    { id: "mdp", name: "data-pipeline", root: `${W}/acme/data-pipeline`, registered: true, costUSD: 36.48, apportionedUSD: 0, tokens: tokens(1, 1), sessions: 10, unbilledSessions: 0 },
+    { id: "antran", name: "antran", root: "/Users/antran", registered: false, costUSD: 91.90, apportionedUSD: 0, tokens: tokens(1, 1), sessions: 12, unbilledSessions: 0 },
   ],
   roles: [
     { role: "root", costUSD: 765.59, apportionedUSD: 0, sessions: 114, apiMs: 12.8 * 3_600_000, measuredUSD: 700, linesAdded: 23_081 },
@@ -70,7 +70,7 @@ const report: UsageDaily = {
   ],
   lowCache: [
     { sessionId: "a", project: "kitterm", costUSD: 15.84, cacheShare: 0.94 },
-    { sessionId: "b", project: "market-data-pipeline", costUSD: 11.96, cacheShare: 0.93 },
+    { sessionId: "b", project: "data-pipeline", costUSD: 12.47, cacheShare: 0.93 },
     { sessionId: "c", project: "kitterm", costUSD: 5.74, cacheShare: 0.92 },
   ],
 };
@@ -168,12 +168,12 @@ describe("VALUE", () => {
     // each`, `$47 an hour`, and the note `kitterm, 30 days. Proxies for
     // value, not value.`; here two checkouts are counted.
     const panel = valuePanel(report, yieldReport, 30)!;
-    // The divisor is the spend of the two checkouts, $976.74 + $38.91, not
+    // The divisor is the spend of the two checkouts, $976.74 + $36.48, not
     // the fleet's $1,105.12: the research's own number for kitterm.
     expect(panel.tiles.map((t) => [t.key, t.count, t.noun, t.shortNoun, t.rate])).toEqual([
-      ["prs", "83", "merged pull requests", "merged PRs", "$12.24 each"],
+      ["prs", "83", "merged pull requests", "merged PRs", "$12.21 each"],
       ["lines", "58,853", "merged lines added", "merged lines", "$0.017 each"],
-      ["releases", "24", "releases", "releases", "$42.32 each"],
+      ["releases", "24", "releases", "releases", "$42.22 each"],
       ["hours", "20.9", "hours of model time", "model hours", "$43 an hour"],
     ]);
     expect(panel.note).toBe("2 repositories, 30 days. Proxies for value, not value.");
@@ -226,9 +226,9 @@ describe("WHERE by project", () => {
     // it replaced `92 sessions`, which moved to the tooltip.
     expect(panel.rows.map((r) => [r.name, r.spend, r.count, r.units, r.rate, r.remainder])).toEqual([
       ["kitterm", "$976.74", "5 goals", "83 PRs", "$11.77/PR", false],
-      ["market-data-pipeline", "$38.91", DASH, DASH, DASH, false],
+      ["data-pipeline", "$36.48", DASH, DASH, DASH, false],
       ["notes", DASH, DASH, DASH, DASH, false],
-      ["no project", "$89.47", "8%", DASH, DASH, true],
+      ["no project", "$91.90", "8%", DASH, DASH, true],
     ]);
     expect(panel.rows[0].title).toContain("92 sessions");
   });
@@ -237,16 +237,16 @@ describe("WHERE by project", () => {
     const byName = Object.fromEntries(panel.rows.map((r) => [r.name, r]));
     expect(byName.notes.spend, "no session in the range: no source, not $0.00").toBe(DASH);
     expect(byName.notes.title).toContain("not a git checkout");
-    expect(byName["market-data-pipeline"].units, "no remote: no pull request to count").toBe(DASH);
-    expect(byName["market-data-pipeline"].title).toContain("no remote");
+    expect(byName["data-pipeline"].units, "no remote: no pull request to count").toBe(DASH);
+    expect(byName["data-pipeline"].title).toContain("no remote");
   });
 
   it("makes the dollars no listed project holds a row", () => {
     const rest = panel.rows.find((r) => r.remainder)!;
     expect(rest.name).toBe("no project");
-    expect(rest.spend).toBe("$89.47");
+    expect(rest.spend).toBe("$91.90");
     // The counted checkouts' line at the selector's right (round 10).
-    expect(panel.summary).toBe("$1,015.65 in 2 repositories · 83 merged PRs · 58,853 lines · 24 releases");
+    expect(panel.summary).toBe("$1,013.22 in 2 repositories · 83 merged PRs · 58,853 lines · 24 releases");
     expect(wherePanel("project", { report, yield: null, projects, goals, range })!.summary).toBeNull();
     expect(panel.toggles.map((t) => [t.label, t.checked])).toEqual([["project", true], ["goal", false], ["task", false], ["role", false]]);
   });
@@ -344,7 +344,7 @@ describe("WHERE by role", () => {
     ]);
     expect(panel.rows[0].title).toContain("114 sessions");
     expect(panel.note).toBe("A crew is 55% cheaper an API hour");
-    expect(panel.summary).toBe("$1,015.65 in 2 repositories · 83 merged PRs · 58,853 lines · 24 releases");
+    expect(panel.summary).toBe("$1,013.22 in 2 repositories · 83 merged PRs · 58,853 lines · 24 releases");
   });
 
   it("prints a dash for a role with no session, and says so for a daemon with no split", () => {
@@ -404,7 +404,7 @@ describe("LEAKS", () => {
     // (`older` started in July); chartered, `9 rounds` was every record.
     expect(leakLines(report, goals, range).map((l) => [l.key, l.mark, l.text])).toEqual([
       ["unpriced", "attention", "4 of 8 rounds carry no Cost line"],
-      ["rest", "pending", "1 correction in 8 rounds · 3 sessions under 95% cached, $33.54"],
+      ["rest", "pending", "1 correction in 8 rounds · 3 sessions under 95% cached, $34.05"],
     ]);
   });
 
@@ -422,7 +422,7 @@ describe("LEAKS", () => {
       ["unpriced", "4 of 8 rounds carry no Cost line"],
       ["rest", "1 correction in 8 rounds"],
     ]);
-    expect(leakLines(report, [], range).map((l) => [l.key, l.text])).toEqual([["rest", "3 sessions under 95% cached, $33.54"]]);
+    expect(leakLines(report, [], range).map((l) => [l.key, l.text])).toEqual([["rest", "3 sessions under 95% cached, $34.05"]]);
   });
 
   it("claims no quality rate and no rework rate", () => {

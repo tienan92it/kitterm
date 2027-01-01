@@ -24,7 +24,7 @@ import { type YieldReport } from "./sessions-value";
 
 const W = "/Users/antran/Workspace";
 export const kitterm: ProjectRef = { id: "kitterm", name: "kitterm", root: `${W}/kitterm`, registered: true };
-export const mdp: ProjectRef = { id: "mdp", name: "market-data-pipeline", root: `${W}/market-data-pipeline`, registered: true };
+export const mdp: ProjectRef = { id: "mdp", name: "media-asset-pipeline", root: `${W}/media-asset-pipeline`, registered: true };
 export const projects: ProjectSummary[] = [kitterm, mdp].map((p) => ({ ...p, knowledge: "docs/goals" }));
 
 /** `n` days before `now`, as a day key of this clock's zone. */

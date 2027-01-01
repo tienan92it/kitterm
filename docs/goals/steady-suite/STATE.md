@@ -56,7 +56,7 @@ None. The goal is done. All four completion conditions hold:
    printed.
 3. At 390 px with the page's own widest profile label selected, every
    registered project's name reads whole: `kitterm`,
-   `market-data-pipeline`, `nghenhan-mt5`, `trading-data-api`.
+   `media-asset-pipeline`, `orders-admin`, `shop-reports-api`.
 4. `main` is green after both merges.
 
 One proposal stays open, on the Linux job's scope. To reopen, set

@@ -219,9 +219,9 @@ describe("every session is one line", () => {
   // two that failed, a done foreman, and two idle shells. Every one of them
   // is a line in the tree, once, marked or not; the band counts the marked
   // ones (`fleet-catch-up`, capability 2, kept without the strip).
-  const nnt = "/w/NgheNhanTrading";
-  const mdp = { id: "mdp", name: "market-data-pipeline", root: `${nnt}/market-data-pipeline`, registered: true };
-  const tda = { id: "tda", name: "trading-data-api", root: `${nnt}/trading-data-api`, registered: true };
+  const nnt = "/w/acme";
+  const mdp = { id: "mdp", name: "data-pipeline", root: `${nnt}/data-pipeline`, registered: true };
+  const tda = { id: "tda", name: "reports-api", root: `${nnt}/reports-api`, registered: true };
   const message = "Adopt two active Claude sessions finished";
   const fixture: ModelRow[] = [
     { id: "nnt-input", cwd: nnt, mergedState: "needs-input", agent: { message }, lastOutputAt: 7 },

@@ -23,17 +23,17 @@ import {
  * The three levels of the fleet view (`workspace-ledger`, capability 1):
  * a workspace, its projects, and each project's goals by state. The tree
  * is the corpus fixture `01-where-did-it-go`: `kitterm` alone under
- * `Workspace`, and three projects under `NgheNhanTrading`, one of them a
+ * `Workspace`, and three projects under `SampleWebStores`, one of them a
  * discovered checkout.
  */
 const W = "/Users/antran/Workspace";
-const NNT = `${W}/NgheNhanTrading`;
+const NNT = `${W}/SampleWebStores`;
 
 const kitterm: ProjectSummary = { id: "kitterm", name: "kitterm", root: `${W}/kitterm`, registered: true, knowledge: "docs/goals" };
-const mdp: ProjectSummary = { id: "mdp", name: "market-data-pipeline", root: `${NNT}/market-data-pipeline`, registered: true, knowledge: "docs/goals" };
-const mt5: ProjectSummary = { id: "mt5", name: "nghenhan-mt5", root: `${NNT}/nghenhan-mt5`, registered: true, knowledge: "docs/goals" };
-const tda: ProjectSummary = { id: "tda", name: "trading-data-api", root: `${NNT}/trading-data-api`, registered: false };
-const projects = [kitterm, mdp, mt5, tda];
+const mdp: ProjectSummary = { id: "mdp", name: "media-asset-pipeline", root: `${NNT}/media-asset-pipeline`, registered: true, knowledge: "docs/goals" };
+const orders: ProjectSummary = { id: "orders", name: "orders-admin", root: `${NNT}/orders-admin`, registered: true, knowledge: "docs/goals" };
+const tda: ProjectSummary = { id: "tda", name: "shop-reports-api", root: `${NNT}/shop-reports-api`, registered: false };
+const projects = [kitterm, mdp, orders, tda];
 
 function row(id: string, cwd: string, extra: Partial<ModelRow> = {}): ModelRow {
   return { id, cwd, mergedState: "idle", ...extra };
@@ -43,16 +43,16 @@ const goal = (slug: string, status: string, extra: Partial<KnowledgeSummary> = {
   project: "mdp", slug, goal: `the ${slug} goal`, status, round: 1, budget: 3, ...extra,
 });
 
-const onboarding = goal("symbol-onboarding", "active");
-const sinkHealth = goal("session-aware-sink-health", "done", { lastRound: 3 });
-const ingest = goal("ingest-rate", "waiting", { round: 2 });
+const onboarding = goal("catalog-import", "active");
+const sinkHealth = goal("stock-aware-sync-health", "done", { lastRound: 3 });
+const ingest = goal("import-rate", "waiting", { round: 2 });
 
 const foreman = row("foreman", NNT, { name: "foreman", labels: { crew: "foreman" }, mergedState: "completed" });
 const crew = row("crew", mdp.root!, {
-  name: "symbol-onboarding round 1",
+  name: "catalog-import round 1",
   project: mdp,
   mergedState: "working",
-  labels: { crew: "symbol-onboarding", goal: "symbol-onboarding", round: "1" },
+  labels: { crew: "catalog-import", goal: "catalog-import", round: "1" },
 });
 const shell = row("shell", mdp.root!, { project: mdp });
 const postman = row("postman", `${tda.root}/docs/postman`, { project: tda });
@@ -62,7 +62,7 @@ const atWorkspace = row("at-workspace", W);
 const knowledge: Record<string, KnowledgeSummary[] | null | undefined> = {
   kitterm: [goal("agent-push", "done", { project: "kitterm", lastRound: 4 })],
   mdp: [onboarding, sinkHealth, ingest],
-  mt5: [],
+  orders: [],
 };
 const goalsOf = (id: string): KnowledgeSummary[] | null | undefined => knowledge[id];
 
@@ -71,7 +71,7 @@ const names = (sections: WorkspaceSection<ModelRow>[]): Array<[string | null, st
 
 describe("workspaceOf and workspaceHome", () => {
   it("read the parent directory of a root as the workspace", () => {
-    expect(workspaceOf(`${NNT}/market-data-pipeline`)).toBe(NNT);
+    expect(workspaceOf(`${NNT}/media-asset-pipeline`)).toBe(NNT);
     expect(workspaceOf(`${W}/kitterm/`)).toBe(W);
   });
 
@@ -85,7 +85,7 @@ describe("workspaceOf and workspaceHome", () => {
     expect(workspaceHome(NNT, [NNT])).toBe(NNT);
     expect(workspaceHome(`${NNT}/notes/`, [NNT])).toBe(NNT);
     expect(workspaceHome(`${NNT}/deep/x`, [W, NNT])).toBe(NNT);
-    expect(workspaceHome(`${W}/NgheNhanTrading-old`, [NNT])).toBeNull();
+    expect(workspaceHome(`${W}/SampleWebStores-old`, [NNT])).toBeNull();
     expect(workspaceHome("/tmp/scratch", [NNT])).toBeNull();
   });
 });
@@ -97,10 +97,10 @@ describe("levels", () => {
   it("heads a workspace of several projects and none over a lone one, in one name order", () => {
     expect(names(sections)).toEqual([
       [null, ["kitterm"]],
-      ["NgheNhanTrading", ["market-data-pipeline", "nghenhan-mt5", "trading-data-api"]],
+      ["SampleWebStores", ["media-asset-pipeline", "orders-admin", "shop-reports-api"]],
       [null, [NO_PROJECT_NAME]],
     ]);
-    expect(sections[1].heading).toEqual({ name: "NgheNhanTrading", path: NNT });
+    expect(sections[1].heading).toEqual({ name: "SampleWebStores", path: NNT });
     expect(sections[0].projects[0].heading).toEqual({ name: "kitterm", path: kitterm.root });
   });
 
@@ -119,20 +119,20 @@ describe("levels", () => {
 
   it("sorts a project's goals into working, pending and done, and nests the crew's row under its goal", () => {
     const section = sections[1].projects[0];
-    expect(section.goals.working.map((e) => e.line.title)).toEqual(["the symbol-onboarding goal"]);
+    expect(section.goals.working.map((e) => e.line.title)).toEqual(["the catalog-import goal"]);
     expect(section.goals.working[0].rows.map((r) => r.id)).toEqual(["crew"]);
-    expect(section.goals.pending.map((l) => [l.title, l.status])).toEqual([["the ingest-rate goal", "waiting"]]);
-    expect(section.goals.done.map((g) => g.slug)).toEqual(["session-aware-sink-health"]);
+    expect(section.goals.pending.map((l) => [l.title, l.status])).toEqual([["the import-rate goal", "waiting"]]);
+    expect(section.goals.done.map((g) => g.slug)).toEqual(["stock-aware-sync-health"]);
     // The crew's row is under its goal and not among the project's rows.
     expect(section.rows.map((r) => r.id)).toEqual(["shell"]);
     expect(section.owned).toBe(2);
   });
 
   it("prints the two kinds of no goals apart: a registered package with none, and a discovered checkout", () => {
-    const [, mt5Section, tdaSection] = sections[1].projects;
-    expect(mt5Section.noGoals).toBe("no goal folder");
-    expect(mt5Section.goals).toEqual({ working: [], pending: [], done: [] });
-    expect(mt5Section.owned).toBe(0);
+    const [, ordersSection, tdaSection] = sections[1].projects;
+    expect(ordersSection.noGoals).toBe("no goal folder");
+    expect(ordersSection.goals).toEqual({ working: [], pending: [], done: [] });
+    expect(ordersSection.owned).toBe(0);
     expect(tdaSection.noGoals).toBe("not registered");
     expect(tdaSection.rows.map((r) => r.id)).toEqual(["postman"]);
     expect(noGoalsLine({ ...kitterm }, undefined)).toBeNull();
@@ -142,7 +142,7 @@ describe("levels", () => {
   it("omits the No project section when every loose shell has a workspace", () => {
     const rows = [foreman, crew];
     const out = levels(rows, rows, projects, goalsOf);
-    expect(names(out).map(([name]) => name)).toEqual([null, "NgheNhanTrading"]);
+    expect(names(out).map(([name]) => name)).toEqual([null, "SampleWebStores"]);
     expect(out[1].rows.map((r) => r.id)).toEqual(["foreman"]);
   });
 
@@ -161,9 +161,9 @@ describe("levels", () => {
 
   it("stands a project with no root at the top level", () => {
     const rootless: ProjectSummary = { id: "x", name: "x", registered: true };
-    const out = levels([], [], [rootless, mdp, mt5], goalsOf);
+    const out = levels([], [], [rootless, mdp, orders], goalsOf);
     expect(names(out)).toEqual([
-      ["NgheNhanTrading", ["market-data-pipeline", "nghenhan-mt5"]],
+      ["SampleWebStores", ["media-asset-pipeline", "orders-admin"]],
       [null, ["x"]],
     ]);
     expect(out[1].projects[0].heading.path).toBeNull();
@@ -173,7 +173,7 @@ describe("levels", () => {
 describe("rowLine under a workspace heading", () => {
   it("prints no place for a named shell at the workspace directory, and the path under it away from it", () => {
     expect(rowLine(foreman, 0, NNT).place).toBeNull();
-    expect(rowLine(foreman, 0).place).toBe("NgheNhanTrading");
+    expect(rowLine(foreman, 0).place).toBe("SampleWebStores");
     const notes = row("n", `${NNT}/notes/q3`, { name: "notes" });
     expect(rowLine(notes, 0, NNT).place).toBe("notes/q3");
   });
@@ -191,17 +191,17 @@ describe("goalBuckets", () => {
   });
 
   it("keeps a done goal done when a live session still carries its label", () => {
-    const lingering = row("l", mdp.root!, { project: mdp, labels: { goal: "session-aware-sink-health" } });
+    const lingering = row("l", mdp.root!, { project: mdp, labels: { goal: "stock-aware-sync-health" } });
     const out = goalBuckets([sinkHealth], [lingering], [lingering]);
     expect(out.working).toEqual([]);
-    expect(out.done.map((g) => g.slug)).toEqual(["session-aware-sink-health"]);
+    expect(out.done.map((g) => g.slug)).toEqual(["stock-aware-sync-health"]);
   });
 
   it("leaves a row whose label names no goal folder out of every bucket", () => {
     const stray = row("s", mdp.root!, { project: mdp, labels: { goal: "nowhere" } });
     const out = goalBuckets([onboarding], [stray], [stray]);
     expect(out.working).toEqual([]);
-    expect(out.pending.map((l) => l.summary.slug)).toEqual(["symbol-onboarding"]);
+    expect(out.pending.map((l) => l.summary.slug)).toEqual(["catalog-import"]);
   });
 
   it("buckets nothing for no goals", () => {
@@ -220,20 +220,20 @@ describe("a nested project heading at 390 px", () => {
   const bundled = ["local shell", "box", "zbox", "ubash"];
 
   it("loses the indent from its line and gives way sooner than a top-level one", () => {
-    const top = headingLine({ name: "market-data-pipeline", tally: null, profiles: bundled });
-    const nested = headingLine({ name: "market-data-pipeline", tally: null, profiles: bundled, indent: NESTED_INDENT_PX });
+    const top = headingLine({ name: "media-asset-pipeline", tally: null, profiles: bundled });
+    const nested = headingLine({ name: "media-asset-pipeline", tally: null, profiles: bundled, indent: NESTED_INDENT_PX });
     expect(top.profile).toBe("whole");
     expect(nested.profile).toBe("short");
     expect(nested.px).toBeLessThanOrEqual(HEADING_LINE_PX);
     expect(nested.fits).toBe(true);
     // The same shape is the indent wider on the nested line.
-    const shape = headingLine({ name: "market-data-pipeline", tally: null, profiles: [] });
-    const nestedShape = headingLine({ name: "market-data-pipeline", tally: null, profiles: [], indent: NESTED_INDENT_PX });
+    const shape = headingLine({ name: "media-asset-pipeline", tally: null, profiles: [] });
+    const nestedShape = headingLine({ name: "media-asset-pipeline", tally: null, profiles: [], indent: NESTED_INDENT_PX });
     expect(nestedShape.px - shape.px).toBe(NESTED_INDENT_PX);
   });
 
   it("keeps the name whole with no profile to give away", () => {
-    const line = headingLine({ name: "nghenhan-mt5", tally: "no live session", profiles: [], indent: NESTED_INDENT_PX });
+    const line = headingLine({ name: "orders-admin", tally: "no live session", profiles: [], indent: NESTED_INDENT_PX });
     expect(line.tally).toBe("no live session");
     expect(line.fits).toBe(true);
   });

@@ -6,10 +6,10 @@ import { HEADING_LINE_PX, PROFILE_SHORT_CELLS, PROFILE_WHOLE_CELLS, headingLine,
  * The card heading at 390 px (`steady-suite`, capability 2): the name is
  * never the thing that gives way. The select labels are the page's default
  * and `~/.kitterm/profiles.json` as bundled on 2026-09-16; the names are
- * the four projects on the live page that day.
+ * as long as those of the four projects on the live page that day.
  */
 const BUNDLED = ["local shell", "box", "zbox", "ubash"];
-const LIVE = ["kitterm", "market-data-pipeline", "nghenhan-mt5", "trading-data-api"];
+const LIVE = ["kitterm", "media-asset-pipeline", "orders-admin", "shop-reports-api"];
 const NO_LIVE = "no live session";
 const LONG_PROFILE = ["local shell", "production-bastion"];
 const LONG_NAME = "kitterm-shell-integration-tests";

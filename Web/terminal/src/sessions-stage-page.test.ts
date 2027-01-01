@@ -16,7 +16,7 @@ const NOW = Date.now();
 const BASE = "https://github.com/tienan92it/kitterm/pull/";
 const kitterm: ProjectSummary = { id: "kitterm", name: "kitterm", root: "/Users/an/Workspace/kitterm", registered: true, knowledge: "docs/goals", pullRequestBase: BASE };
 /** No GitHub remote: the page asks no pulls route for it. */
-const local: ProjectSummary = { id: "fnb", name: "fnb-design", root: "/Users/an/Sites/fnb-design", registered: true, knowledge: "docs/goals" };
+const local: ProjectSummary = { id: "brand", name: "brand-design", root: "/Users/an/Sites/brand-design", registered: true, knowledge: "docs/goals" };
 const ref = (p: ProjectSummary) => ({ id: p.id, name: p.name, root: p.root, registered: p.registered });
 
 const crew = {
@@ -53,7 +53,7 @@ const routes: Record<string, unknown> = {
       pull(150, "goal/old", { state: "merged" }),
     ],
   },
-  "/api/projects/fnb/knowledge": { ok: true, project: "fnb", goals: [{ slug: "menu-board", goal: "the menu board prints", status: "active", tasks: [{ slug: "print", state: "pending", pr: 12 }] }] },
+  "/api/projects/brand/knowledge": { ok: true, project: "brand", goals: [{ slug: "logo-sheet", goal: "the logo sheet exports", status: "active", tasks: [{ slug: "export", state: "pending", pr: 27 }] }] },
   "/api/approvals": { approvals: [] },
   "/api/archives": { archives: [] },
   "/api/profiles": { profiles: [] },
@@ -186,9 +186,9 @@ describe("a goal line and a task line (goal.md, conditions 2 and 3)", () => {
   });
 
   it("orders the goals blocked, review, build, and prints the reason or the purpose after the name", () => {
-    // The sections stand in name order: `fnb-design`, then `kitterm`.
+    // The sections stand in name order: `brand-design`, then `kitterm`.
     expect(page.root.querySelectorAll(".goal-line").map((g) => [g.querySelector(".line-name")?.textContent, g.querySelector(".line-detail")?.textContent])).toEqual([
-      ["menu-board", "the menu board prints"],
+      ["logo-sheet", "the logo sheet exports"],
       ["green-ci-again", "CI fails on PR #156"],
       ["foreman-scope", "each foreman keeps its own projects"],
       ["sessions-workflow", "the SESSIONS tree shows each scope's work stage"],
@@ -297,10 +297,10 @@ describe("the poll of the pulls route", () => {
   });
 
   it("says on the line of a project with no GitHub remote why its numbers carry no state, and prints the number as plain text", () => {
-    const project = page.root.querySelectorAll(".line-project").find((l) => l.querySelector(".line-name")?.textContent === "fnb-design")!;
+    const project = page.root.querySelectorAll(".line-project").find((l) => l.querySelector(".line-name")?.textContent === "brand-design")!;
     expect(project.querySelector(".line-detail")?.textContent).toBe("no GitHub remote: pull request states are not read");
-    const cell = goalNamed("menu-board").querySelector(".pr")!;
-    expect([cell.textContent, cell.querySelector("a"), cell.querySelector(".pr-words")]).toEqual(["PR #12", null, null]);
+    const cell = goalNamed("logo-sheet").querySelector(".pr")!;
+    expect([cell.textContent, cell.querySelector("a"), cell.querySelector(".pr-words")]).toEqual(["PR #27", null, null]);
   });
 });
 

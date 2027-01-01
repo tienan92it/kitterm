@@ -36,7 +36,7 @@ const report: UsageDaily = {
   totals: { costUSD: 2316.83, apportionedUSD: 1446, tokens, sessions: 150, unbilledSessions: 4, apiMs: 20.9 * 3_600_000, measuredUSD: 990 },
   projects: [
     { id: "kitterm", name: "kitterm", root: "/w/kitterm", registered: true, costUSD: 976.74, apportionedUSD: 0, tokens, sessions: 92, unbilledSessions: 0 },
-    { id: "mdp", name: "market-data-pipeline", root: "/w/t/mdp", registered: true, costUSD: 38.91, apportionedUSD: 0, tokens, sessions: 10, unbilledSessions: 0 },
+    { id: "mdp", name: "data-pipeline", root: "/w/t/mdp", registered: true, costUSD: 36.48, apportionedUSD: 0, tokens, sessions: 10, unbilledSessions: 0 },
   ],
 };
 const yieldReport: YieldReport = {
@@ -45,7 +45,7 @@ const yieldReport: YieldReport = {
   to: report.to,
   projects: [
     { id: "kitterm", name: "kitterm", root: "/w/kitterm", registered: true, yield: { checkout: true, remote: true, branch: "origin/main", mergedPullRequests: 83, mergedLines: 58_853, releases: 24 } },
-    { id: "mdp", name: "market-data-pipeline", root: "/w/t/mdp", registered: true, yield: { checkout: false, remote: false } },
+    { id: "mdp", name: "data-pipeline", root: "/w/t/mdp", registered: true, yield: { checkout: false, remote: false } },
   ],
   totals: { checkouts: 1, counted: 1, mergedPullRequests: 83, mergedLines: 58_853, releases: 24 },
 };
@@ -80,7 +80,7 @@ describe("the scope a unit cost is read in", () => {
   it("names the one counted checkout, else counts them, and sums their spend", () => {
     expect(scopeOf(report, yieldReport)).toMatchObject({ label: "kitterm", spendUSD: 976.74 });
     const two: YieldReport = { ...yieldReport, projects: yieldReport.projects.map((p) => ({ ...p, yield: { ...p.yield, checkout: true } })) };
-    expect(scopeOf(report, two)).toMatchObject({ label: "2 repositories", spendUSD: 976.74 + 38.91 });
+    expect(scopeOf(report, two)).toMatchObject({ label: "2 repositories", spendUSD: 976.74 + 36.48 });
     expect(scopeOf(report, null)).toMatchObject({ label: null, spendUSD: 0, checkouts: [] });
   });
 

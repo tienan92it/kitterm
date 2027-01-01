@@ -28,7 +28,7 @@ const NOW = 1_758_000_000_000;
 const foreman = {
   id: "s-foreman",
   name: "foreman",
-  cwd: "/Users/antran/Workspace/NgheNhanTrading",
+  cwd: "/Users/antran/Workspace/acme",
   state: "idle",
   mergedState: "completed",
   marks: 0,
@@ -42,11 +42,11 @@ const foreman = {
 const crew = {
   ...foreman,
   id: "s-crew",
-  name: "symbol-onboarding round 1",
+  name: "catalog-import round 1",
   state: "running",
   mergedState: "working",
-  labels: { crew: "symbol-onboarding", goal: "symbol-onboarding", round: "1" },
-  agent: { status: "working", message: "Adding the symbol registry route", at: NOW - 5_000 },
+  labels: { crew: "catalog-import", goal: "catalog-import", round: "1" },
+  agent: { status: "working", message: "Adding the catalog import route", at: NOW - 5_000 },
 };
 
 /** An agent that asked a question and waits at its prompt. */
@@ -110,7 +110,7 @@ describe("the fleet view takes no typed work", () => {
     expect(root.querySelectorAll(".row").length + root.querySelectorAll(".strip-item").length).toBeGreaterThanOrEqual(4);
     expect(text).toContain("[needs you]");
     expect(text).toContain("approve Bash");
-    expect(text).toContain("symbol-onboarding round 1");
+    expect(text).toContain("catalog-import round 1");
     expect(root.querySelectorAll("a").map((a) => a.textContent)).toContain("Open the pane");
   });
 

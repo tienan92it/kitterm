@@ -28,14 +28,14 @@ const DAY = 24 * HOUR;
 const LOOPBACK = pageHostOf("localhost");
 const REMOTE = pageHostOf("mac.tailnet.ts.net");
 
-const apps = { id: "foundation-apps", name: "foundation-apps", root: "/Users/antran/Workspace/foundation-apps", registered: false };
+const apps = { id: "web-app", name: "web-app", root: "/Users/antran/Workspace/web-app", registered: false };
 const homebrew = { id: "homebrew", name: "homebrew", root: "/opt/homebrew", registered: false };
 
 const row = (over: Partial<ServerRow> = {}): ServerRow => ({
   port: 3000, addresses: ["0.0.0.0", "::"], pid: 440, program: "next-server (v15.1.0)", startedAt: NOW - 25 * DAY,
-  cwd: "/Users/antran/Workspace/foundation-apps/apps/memo", project: apps, launcher: "node", parent: "node", http: true, ...over,
+  cwd: "/Users/antran/Workspace/web-app/apps/blog", project: apps, launcher: "node", parent: "node", http: true, ...over,
 });
-const pane: ServerRow["session"] = { id: "7F3C2A10-9B1D-4E8F-A2C3-0D1E2F3A4B5C", name: "lume-cafe postgres (local)" };
+const pane: ServerRow["session"] = { id: "7F3C2A10-9B1D-4E8F-A2C3-0D1E2F3A4B5C", name: "docs-site postgres (local)" };
 const answer = (servers: ServerRow[]): ServersAnswer => ({ ok: true, supported: true, readAt: NOW, ageSeconds: 1, servers });
 
 describe("what the main list holds (rule 4)", () => {
@@ -91,14 +91,14 @@ describe("the link", () => {
 
 describe("where it belongs and who started it", () => {
   it("prints the project and the program's first word, or the first word alone, or the dash with no program", () => {
-    expect(serverLine(row(), LOOPBACK, NOW).where).toBe("foundation-apps / next-server");
+    expect(serverLine(row(), LOOPBACK, NOW).where).toBe("web-app / next-server");
     expect(serverLine(row({ project: undefined, program: "postgres" }), LOOPBACK, NOW).where).toBe("postgres");
     expect(serverLine(row({ project: undefined, program: undefined }), LOOPBACK, NOW).where).toBe("–");
-    expect(serverLine(row({ program: undefined }), LOOPBACK, NOW).where).toBe("foundation-apps / –");
+    expect(serverLine(row({ program: undefined }), LOOPBACK, NOW).where).toBe("web-app / –");
   });
 
   it("names the pane, the program in the pane, or the launcher outside kitterm", () => {
-    expect(startedBy(row({ session: pane }))).toBe("kitterm pane lume-cafe postgres (local)");
+    expect(startedBy(row({ session: pane }))).toBe("kitterm pane docs-site postgres (local)");
     expect(startedBy(row({ session: { id: pane.id } }))).toBe("kitterm pane 7F3C2A10");
     expect(startedBy(row({ session: { id: pane.id, name: "foreman", through: "claude" } }))).toBe("claude in foreman");
     expect(startedBy(row({ session: { id: pane.id, through: "claude" } }))).toBe("claude in 7F3C2A10");
@@ -133,7 +133,7 @@ describe("the section", () => {
     row({ port: 5432, pid: 200, program: "postgres", project: undefined, session: pane, http: false, addresses: ["127.0.0.1"] }),
     row({ port: 3000 }),
     row({ port: 7000, pid: 9, program: "ControlCenter", project: undefined, launcher: undefined, http: false }),
-    row({ port: 3003, pid: 310, program: "kubectl", project: { id: "pipeline", name: "market-data-pipeline", root: "/Users/antran/Workspace/pipeline", registered: true }, session: { id: pane.id, name: "foreman", through: "claude" }, addresses: ["127.0.0.1"] }),
+    row({ port: 3003, pid: 310, program: "kubectl", project: { id: "pipeline", name: "data-pipeline", root: "/Users/antran/Workspace/pipeline", registered: true }, session: { id: pane.id, name: "foreman", through: "claude" }, addresses: ["127.0.0.1"] }),
   ];
 
   it("splits the lines, each list by port, and counts the listed, the HTTP among them and the folded", () => {
@@ -142,7 +142,7 @@ describe("the section", () => {
     expect(section.folded.map((line) => line.address)).toEqual(["localhost:6379", "localhost:7000"]);
     expect(section.head).toEqual({ listening: 3, http: 2, other: 2 });
     expect(serversHead(section.head!)).toBe("3 listening · 2 HTTP · 2 other");
-    expect(section.listed[1]).toMatchObject({ where: "market-data-pipeline / kubectl", who: "claude in foreman", kind: "http", binds: "loopback" });
+    expect(section.listed[1]).toMatchObject({ where: "data-pipeline / kubectl", who: "claude in foreman", kind: "http", binds: "loopback" });
   });
 
   it("counts the HTTP servers among the listed alone: a folded HTTP server is not in the count", () => {
