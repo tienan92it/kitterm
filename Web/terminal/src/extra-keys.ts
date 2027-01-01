@@ -44,9 +44,9 @@ export function repeatsOnHold(key: ExtraKey): boolean {
 
 /** One row, left to right: escape and tab, sticky Ctrl for the long tail
  * (Ctrl-D/Z/A/E…), a one-tap Ctrl-C because it is by far the most common, the
- * four arrows, the two file controls, and Enter. Enter is the one key here that
+ * four arrows, Enter, and the two file controls. Enter is the one key here that
  * a soft keyboard also has: the row keeps it so a prompt can be answered while
- * the keyboard is down. It sits at the right end, where a keyboard has it.
+ * the keyboard is down. It sits between the arrows and the file controls.
  * Deliberately short — extra clutter is why the first version felt
  * complicated. */
 export const DEFAULT_LAYOUT: ExtraKey[][] = [
@@ -59,9 +59,9 @@ export const DEFAULT_LAYOUT: ExtraKey[][] = [
     { kind: "key", label: "Up", key: "ArrowUp", icon: "arrow-up" },
     { kind: "key", label: "Down", key: "ArrowDown", icon: "arrow-down" },
     { kind: "key", label: "Right", key: "ArrowRight", icon: "arrow-right" },
+    { kind: "key", label: "Enter", key: "Enter", icon: "enter" },
     { kind: "browse", label: "Browse files on this machine" },
     { kind: "attach", label: "Attach a file" },
-    { kind: "key", label: "Enter", key: "Enter", icon: "enter" },
   ],
 ];
 

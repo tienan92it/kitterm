@@ -4,10 +4,10 @@ import { DEFAULT_LAYOUT, keyBytes, repeatsOnHold } from "./extra-keys";
 import { introSections } from "./intro";
 
 const row = DEFAULT_LAYOUT[0];
-const enter = row[row.length - 1];
+const enter = row.find((key) => key.label === "Enter")!;
 
 describe("the Enter key of the row", () => {
-  it("is the last key, after the two file controls", () => {
+  it("sits between the right arrow and the two file controls", () => {
     expect(row.map((key) => key.label)).toEqual([
       "Esc",
       "Tab",
@@ -17,9 +17,9 @@ describe("the Enter key of the row", () => {
       "Up",
       "Down",
       "Right",
+      "Enter",
       "Browse files on this machine",
       "Attach a file",
-      "Enter",
     ]);
   });
 
