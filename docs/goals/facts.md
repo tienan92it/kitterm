@@ -515,6 +515,14 @@ decision moves to `docs/adr/`.
   stash stack is shared by every worktree of the repository, so a pop
   can take another session's entry; use a WIP commit or a second
   worktree for that proof (2026-10-09, `value-lifetime` round 5).
+- A key of the touch row that sends bytes overtakes a word that an input
+  method still holds; a key press on the terminal's own field does not:
+  xterm sends the held word first (`TerminalPane.pressEnter`, seen in
+  headless Chromium). From the code, Esc, Tab, Ctrl and the arrows still
+  send bytes (2027-01-01, PR #235).
+- Headless WebKit has no soft keyboard, and its touch context needs
+  `maxTouchPoints` set by hand before `isTouchPrimary()` is true. Simulate
+  the keyboard with `--keyboard-height` (2027-01-01, PR #235).
 
 ## Fleet view
 

@@ -114,9 +114,9 @@ describe("backspace", () => {
   });
 });
 
-// The keyboard key is not in this row. It floats at the bottom centre, on the
-// gear's line — see `keyboard-toggle.ts`. The other keys here are things a
-// terminal needs *while* you type; that one decides whether you are typing at
+// The keyboard key is not in this row. It floats at the right edge, above the
+// gear — see `keyboard-toggle.ts`. The other keys here are things a terminal
+// needs *while* you type; that one decides whether you are typing at
 // all, and is reached far more often than any of them.
 describe("the keyboard toggle", () => {
   it("is not one of the row's keys", () => {

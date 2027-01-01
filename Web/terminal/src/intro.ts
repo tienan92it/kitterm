@@ -68,7 +68,7 @@ export const introSections = (isMac: boolean, touch: boolean): IntroSection[] =>
       {
         title: "On screen",
         rows: [
-          { keys: "Key row", what: "Esc, Tab, Ctrl and arrows above the keyboard" },
+          { keys: "Key row", what: "Esc, Tab, Ctrl, arrows and Enter above the keyboard" },
           { keys: "＋", what: "Attach a file from this device" },
           { keys: "⌸", what: "Browse the machine kitterm runs on" },
           { keys: "⧉", what: "Share the session — others watch it live" },

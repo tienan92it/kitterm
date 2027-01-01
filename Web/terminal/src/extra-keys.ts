@@ -27,12 +27,11 @@ type ActionKey = {
   icon?: IconName;
 };
 type ModifierKey = { kind: "mod"; label: string; mod: "ctrl" | "alt" };
-export type ExtraKey = ActionKey | ModifierKey;
+/** The two file controls. They send no bytes; the row draws one only when its
+ * caller gave a handler for it. `label` is the accessible name. */
+type FileControl = { kind: "browse"; label: string } | { kind: "attach"; label: string };
+export type ExtraKey = ActionKey | ModifierKey | FileControl;
 
-/** One row of the keys a soft keyboard lacks and a terminal needs most: escape
- * and tab, sticky Ctrl for the long tail (Ctrl-D/Z/A/E…), a one-tap Ctrl-C
- * because it is by far the most common, and the four arrows. Deliberately
- * short — extra clutter is why the first version felt complicated. */
 /** Held keys repeat like a hardware keyboard: a pause, then steady. */
 export const KEY_REPEAT_DELAY_MS = 400;
 export const KEY_REPEAT_INTERVAL_MS = 55;
@@ -43,6 +42,13 @@ export function repeatsOnHold(key: ExtraKey): boolean {
   return ["Backspace", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(key.key);
 }
 
+/** One row, left to right: escape and tab, sticky Ctrl for the long tail
+ * (Ctrl-D/Z/A/E…), a one-tap Ctrl-C because it is by far the most common, the
+ * four arrows, Enter, and the two file controls. Enter is the one key here that
+ * a soft keyboard also has: the row keeps it so a prompt can be answered while
+ * the keyboard is down. It sits between the arrows and the file controls.
+ * Deliberately short — extra clutter is why the first version felt
+ * complicated. */
 export const DEFAULT_LAYOUT: ExtraKey[][] = [
   [
     { kind: "key", label: "Esc", key: "Escape" },
@@ -53,6 +59,9 @@ export const DEFAULT_LAYOUT: ExtraKey[][] = [
     { kind: "key", label: "Up", key: "ArrowUp", icon: "arrow-up" },
     { kind: "key", label: "Down", key: "ArrowDown", icon: "arrow-down" },
     { kind: "key", label: "Right", key: "ArrowRight", icon: "arrow-right" },
+    { kind: "key", label: "Enter", key: "Enter", icon: "enter" },
+    { kind: "browse", label: "Browse files on this machine" },
+    { kind: "attach", label: "Attach a file" },
   ],
 ];
 
@@ -72,6 +81,8 @@ function baseSequence(key: string, appCursorKeys: boolean): string {
       return "\x1b";
     case "Tab":
       return "\x09";
+    case "Enter":
+      return "\r";
     case "Backspace":
       // DEL, which is what a terminal expects from the delete key — without
       // this the default branch would send the literal word "Backspace".
@@ -165,10 +176,14 @@ export class ExtraKeysBar {
     for (const row of layout) {
       const rowEl = document.createElement("div");
       rowEl.className = "extra-keys-row";
-      for (const key of row) rowEl.append(this.button(key));
-      if (row === layout[0]) {
-        if (this.onBrowse) rowEl.append(this.browseButton());
-        if (this.onAttach) rowEl.append(this.attachControl());
+      for (const key of row) {
+        if (key.kind === "browse") {
+          if (this.onBrowse) rowEl.append(this.browseButton(key.label));
+        } else if (key.kind === "attach") {
+          if (this.onAttach) rowEl.append(this.attachControl(key.label));
+        } else {
+          rowEl.append(this.button(key));
+        }
       }
       this.element.append(rowEl);
     }
@@ -231,12 +246,12 @@ export class ExtraKeysBar {
     });
   }
 
-  private browseButton(): HTMLButtonElement {
+  private browseButton(name: string): HTMLButtonElement {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "extra-key extra-key-browse";
     btn.append(buildIcon("folder"));
-    btn.setAttribute("aria-label", "Browse files on this machine");
+    btn.setAttribute("aria-label", name);
     this.wireTap(btn, () => this.onBrowse?.());
     return btn;
   }
@@ -251,11 +266,11 @@ export class ExtraKeysBar {
    * picker. A label activates its input natively, so the gesture is never
    * intermediated — and there is no click of ours to recurse through.
    */
-  private attachControl(): HTMLElement {
+  private attachControl(name: string): HTMLElement {
     const label = document.createElement("label");
     label.className = "extra-key extra-key-attach";
-    label.title = "Attach a file";
-    label.setAttribute("aria-label", "Attach a file");
+    label.title = name;
+    label.setAttribute("aria-label", name);
     label.append(buildIcon("paperclip"));
 
     const input = document.createElement("input");
@@ -278,7 +293,7 @@ export class ExtraKeysBar {
     return label;
   }
 
-  private button(key: ExtraKey): HTMLButtonElement {
+  private button(key: ActionKey | ModifierKey): HTMLButtonElement {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "extra-key";

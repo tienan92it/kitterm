@@ -39,6 +39,7 @@ import {
   loadSettings,
   loadTabTitle,
   saveFontId,
+  saveButtonOpacity,
   saveFontSize,
   saveLocalFontFamily,
   saveTabTitle,
@@ -444,8 +445,10 @@ export class TerminalApp implements PaneHost {
     document.body.append(bar.element);
     document.body.classList.add("has-extra-keys");
 
-    // The keyboard key floats on its own, at the bottom centre on the gear's
-    // line. It is not one of the row's keys: those are things a terminal needs
+    this.applyFloatingOpacity();
+
+    // The keyboard key floats on its own, at the right edge above the gear. It
+    // is not one of the row's keys: those are things a terminal needs
     // *while* you type, and this one decides whether you are typing at all, so
     // it is reached far more often than any of them.
     const toggle = new KeyboardToggle({
@@ -703,6 +706,7 @@ export class TerminalApp implements PaneHost {
       onFontChange: (fontId) => this.applyFont(fontId),
       onLocalFontFamilyChange: (family) => this.applyLocalFont(family),
       onFontSizeChange: (fontSize) => this.applyFontSize(fontSize),
+      onButtonOpacityChange: (buttonOpacity) => this.applyButtonOpacity(buttonOpacity),
       onTabTitleChange: (title) => this.applyTabTitle(title),
       onTabTitleShowFolderChange: (showFolder) =>
         this.applyTabTitleShowFolder(showFolder),
@@ -774,6 +778,22 @@ export class TerminalApp implements PaneHost {
     this.applyToAllPanes();
     saveFontSize(fontSize);
     this.settingsPanel?.sync(this.settingsValue);
+  }
+
+  private applyButtonOpacity(buttonOpacity: number): void {
+    this.settingsValue = { ...this.settingsValue, buttonOpacity };
+    this.applyFloatingOpacity();
+    saveButtonOpacity(buttonOpacity);
+    this.settingsPanel?.sync(this.settingsValue);
+  }
+
+  /** Publish the opacity of the gear and the keyboard key. The touch rules in
+   * `styles.css` read it; a desktop page never calls this. */
+  private applyFloatingOpacity(): void {
+    document.documentElement.style.setProperty(
+      "--floating-opacity",
+      `${this.settingsValue.buttonOpacity}%`,
+    );
   }
 
   /** Publish the active theme (and font) as design tokens; the stylesheet
