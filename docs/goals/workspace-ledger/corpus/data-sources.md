@@ -69,7 +69,7 @@ midnight, which the page says.
 
 **History runs out at 30 days.** `~/.claude/settings.json` sets no
 retention override, so `cleanupPeriodDays` defaults to 30, and the oldest
-surviving transcript is exactly 30 days old: `partner-connect-hub`, 17
+surviving transcript is exactly 30 days old: `newsletter-signup`, 17
 August, against today's 16 September. A 90-day view over transcripts
 alone is a truncated line. Only a rollup the daemon keeps itself will
 accumulate past that.
@@ -91,14 +91,14 @@ the plan's reality.
 |---|---|---|---|
 | `Workspace/kitterm` | 58 | 56 | $699.93 |
 | `/Users/antran` (home and job sessions) | 123 | 2 | $89.47 |
-| `NgheNhanTrading/nghenhan-monorepo`, a worktree | 1 | 1 | $63.06 |
-| `Workspace/diagram-generation` | 1 | 1 | $34.84 |
+| `acme/storefront`, a worktree | 1 | 1 | $58.40 |
+| `Workspace/banner-generator` | 1 | 1 | $33.90 |
 | `kitterm/.claude/worktrees/open-the-elevation` | 2 | 2 | $24.34 |
 | `kitterm/.claude/worktrees/the-ledger` | 1 | 1 | $15.84 |
 | `kitterm/.claude/worktrees/the-toggle` | 1 | 1 | $14.75 |
+| `acme/data-pipeline` | 5 | 5 | $14.60 |
 | `kitterm/.claude/worktrees/send-on-transition` | 1 | 1 | $13.77 |
-| `Workspace/NgheNhanTrading` | 7 | 5 | $13.43 |
-| `NgheNhanTrading/market-data-pipeline` | 5 | 5 | $13.35 |
+| `Workspace/acme` | 7 | 5 | $12.80 |
 
 A directory name is the cwd with every `/` replaced by `-`, so a path
 component holding a dash cannot be told from a separator by pattern
@@ -115,11 +115,11 @@ found by walking up from the cwd, or a `project:<id>` label. Round 2 of
 or a registered root wins.
 
 `GET /api/projects` returns four today: `kitterm`,
-`market-data-pipeline` and `nghenhan-mt5` registered, and
-`trading-data-api` discovered because a session sits in it. No entry
+`data-pipeline` and `api-server` registered, and
+`reports-api` discovered because a session sits in it. No entry
 carries a workspace.
 
-The parent of a root is the workspace: `NgheNhanTrading` holds four, and
+The parent of a root is the workspace: `acme` holds four, and
 `kitterm` sits directly under `Workspace` beside twenty unrelated
 folders, which is the degenerate case a design must handle.
 

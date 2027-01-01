@@ -22,7 +22,7 @@ command.
   by the skill and the CLI.
 - No automatic edit of a project's `LOOP.md`: an edited file changes only
   through a PR the human merges.
-- The NgheNhanTrading projects are not changed by this goal. Their foreman
+- The acme projects are not changed by this goal. Their foreman
   uses the new skill and command after the release.
 
 ## Charter

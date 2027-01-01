@@ -7,10 +7,10 @@ the servers under project lines and was not chosen):
 
 ```
 SERVERS   5 listening · 4 HTTP · 17 other
-◐ localhost:3000  foundation-apps / next-server   outside kitterm · node     http  all hosts  25d
-◐ localhost:4646  foundation-apps / next-server   outside kitterm · node     http  all hosts  25d
-◐ localhost:3003  market-data-pipeline / kubectl  claude in a kitterm pane   http  loopback   46m
-◐ localhost:8010  trading-data-api / python       outside kitterm · uv       http  all hosts  29d
+◐ localhost:3000  web-app / next-server           outside kitterm · node     http  all hosts  25d
+◐ localhost:4646  web-app / next-server           outside kitterm · node     http  all hosts  25d
+◐ localhost:3003  data-pipeline / kubectl         claude in a kitterm pane   http  loopback   46m
+◐ localhost:8010  reports-api / python            outside kitterm · uv       http  all hosts  29d
 ◐ localhost:5432  postgres                        kitterm pane on ttys014    tcp   loopback    5d
 ▶ 17 other servers
 ```

@@ -67,7 +67,7 @@ the `task:` label as the queue item slug.
 | done | `## Done`, a bullet list | ``- `slug` (capability N), round N, PR #NNN.`` |
 | failed | `## Failures` | free text, usually empty |
 
-Sampled across eleven `kitterm` goals and two `market-data-pipeline`
+Sampled across eleven `kitterm` goals and two `data-pipeline`
 goals: every one uses this shape, and `KnowledgeSummary` parses none of
 it. The summary carries `slug`, `goal`, `status`, `round`, `budget`,
 `lastFloor`, `nextAction`, `proposals`, `lastRound`, `lastRecord`,
