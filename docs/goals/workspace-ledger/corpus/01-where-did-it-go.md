@@ -12,13 +12,13 @@ The human's real tree on 2026-09-16, which the reference image
 `00-before-390.png` shows before this goal:
 
 - Registered projects: `kitterm` under `/Users/antran/Workspace`, and
-  `data-pipeline` and `api-server` under
-  `/Users/antran/Workspace/acme`. One discovered checkout,
-  `reports-api`, beside them.
+  `media-asset-pipeline` and `orders-admin` under
+  `/Users/antran/Workspace/SampleWebStores`. One discovered checkout,
+  `shop-reports-api`, beside them.
 - `kitterm` holds ten goals, all `done`.
-- `data-pipeline` holds `catalog-import`, `active`, with a
+- `media-asset-pipeline` holds `catalog-import`, `active`, with a
   live crew on it, and `stock-aware-sync-health`, `done`.
-- `api-server` is registered with no goal folder.
+- `orders-admin` is registered with no goal folder.
 - Seven live sessions: one foreman with `crew: foreman`, one crew with
   `goal: catalog-import`, and five plain shells.
 - A quota reading arrived from a statusline render four minutes ago:
@@ -50,10 +50,10 @@ The page shows, with no search box and no filter chips anywhere:
    full API rate; a bar for each quota window with its reset countdown;
    and a per-day series. Toggles switch cost to tokens, and 7 to 30 to
    90 days.
-3. `acme` as a workspace heading, with its cost and cache
-   share, holding `data-pipeline`, `api-server` and
-   `reports-api`, each with its own cost and share.
-4. `data-pipeline` shows `catalog-import` under **working**,
+3. `SampleWebStores` as a workspace heading, with its cost and cache
+   share, holding `media-asset-pipeline`, `orders-admin` and
+   `shop-reports-api`, each with its own cost and share.
+4. `media-asset-pipeline` shows `catalog-import` under **working**,
    because a live session carries its `goal:` label, with the crew's own
    row beneath it, and `stock-aware-sync-health` folded under **done**.
 5. `kitterm` appears without a workspace heading, because its parent
