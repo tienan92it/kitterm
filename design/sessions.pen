@@ -569,7 +569,7 @@
             {
               "type": "frame",
               "id": "fJOR9",
-              "name": "review · PR #2900",
+              "name": "review · PR #1420",
               "width": "fill_container",
               "height": 28,
               "gap": "$space-2",
@@ -617,7 +617,7 @@
                       "id": "amUog",
                       "name": "pr link",
                       "fill": "$accent",
-                      "content": "PR #2900",
+                      "content": "PR #1420",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -639,7 +639,7 @@
                       "id": "NYWl5",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "backend / demo-backend",
+                      "content": "backend / catalog-sync",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -661,7 +661,7 @@
                       "id": "c3q08",
                       "name": "title",
                       "fill": "$faint",
-                      "content": "Filter demo accounts out of the accounts list and the daily report",
+                      "content": "Hide sold-out products from the catalog list and the weekly digest",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -727,7 +727,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 86,
-                  "content": "+120 −8",
+                  "content": "+146 −9",
                   "textAlign": "right",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
@@ -751,7 +751,7 @@
             {
               "type": "frame",
               "id": "eBPmf",
-              "name": "review · PR #616",
+              "name": "review · PR #342",
               "width": "fill_container",
               "height": 28,
               "gap": "$space-2",
@@ -799,7 +799,7 @@
                       "id": "AHSlG",
                       "name": "pr link",
                       "fill": "$accent",
-                      "content": "PR #616",
+                      "content": "PR #342",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -821,7 +821,7 @@
                       "id": "e8k7xV",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "nghenhan-monorepo / demo-app",
+                      "content": "storefront / shop-app",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -843,7 +843,7 @@
                       "id": "XiOP6",
                       "name": "title",
                       "fill": "$faint",
-                      "content": "The order path: from the cart to the receipt, reviewed end to end",
+                      "content": "The search bar: from the first letter to the results, tested twice",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -909,7 +909,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 86,
-                  "content": "+300 −12",
+                  "content": "+280 −17",
                   "textAlign": "right",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
@@ -3020,7 +3020,7 @@
             {
               "type": "frame",
               "id": "XYp8u",
-              "name": "ws · NgheNhanTrading",
+              "name": "ws · acme",
               "width": "fill_container",
               "height": 28,
               "stroke": "$border",
@@ -3074,7 +3074,7 @@
                       "id": "FCHm7",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "NgheNhanTrading",
+                      "content": "acme",
                       "fontFamily": "$mono",
                       "fontSize": "$type-heading",
                       "fontWeight": "600"
@@ -3084,7 +3084,7 @@
                       "id": "XmGhS",
                       "name": "purpose",
                       "fill": "$faint",
-                      "content": "~/Workspace/NgheNhanTrading · 5 projects · 2 blocked · 1 build",
+                      "content": "~/Workspace/acme · 5 projects · 2 blocked · 1 build",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -3117,7 +3117,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 92,
-                  "content": "$1,849.74",
+                  "content": "$1,070.07",
                   "textAlign": "right",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
@@ -3141,7 +3141,7 @@
             {
               "type": "frame",
               "id": "ISwUd",
-              "name": "sess · NgheNhanTrading",
+              "name": "sess · acme",
               "width": "fill_container",
               "height": 28,
               "gap": "$space-2",
@@ -3198,7 +3198,7 @@
                       "id": "L3pkL",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "NgheNhanTrading",
+                      "content": "acme",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -3267,7 +3267,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 92,
-                  "content": "~$1.46",
+                  "content": "~$2.35",
                   "textAlign": "right",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
@@ -3417,7 +3417,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 92,
-                  "content": "~$169.47",
+                  "content": "~$142.60",
                   "textAlign": "right",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
@@ -3441,7 +3441,7 @@
             {
               "type": "frame",
               "id": "Bg45m",
-              "name": "proj · nghenhan-monorepo",
+              "name": "proj · storefront",
               "width": "fill_container",
               "height": 28,
               "gap": "$space-2",
@@ -3510,7 +3510,7 @@
                       "id": "o4lIFT",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "nghenhan-monorepo",
+                      "content": "storefront",
                       "fontFamily": "$mono",
                       "fontSize": "$type-heading",
                       "fontWeight": "600"
@@ -3553,7 +3553,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 92,
-                  "content": "$471.58",
+                  "content": "$438.65",
                   "textAlign": "right",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
@@ -3577,7 +3577,7 @@
             {
               "type": "frame",
               "id": "c1nqzK",
-              "name": "sess · monorepo-r10",
+              "name": "sess · web-build-r4",
               "width": "fill_container",
               "height": 28,
               "gap": "$space-2",
@@ -3644,7 +3644,7 @@
                       "id": "aium9",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "monorepo-r10",
+                      "content": "web-build-r4",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -3737,7 +3737,7 @@
             {
               "type": "frame",
               "id": "tO2R0",
-              "name": "goal · demo-frontend",
+              "name": "goal · checkout-page",
               "width": "fill_container",
               "height": 28,
               "gap": "$space-2",
@@ -3816,7 +3816,7 @@
                       "id": "Y4PSmV",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "demo-frontend",
+                      "content": "checkout-page",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -3826,7 +3826,7 @@
                       "id": "uaUtR",
                       "name": "purpose",
                       "fill": "$faint",
-                      "content": "20 proposals wait on you",
+                      "content": "14 proposals wait on you",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -3881,7 +3881,7 @@
                       "id": "shXYe",
                       "name": "pr link",
                       "fill": "$accent",
-                      "content": "PR #598",
+                      "content": "PR #335",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -3895,7 +3895,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 92,
-                  "content": "$194.52",
+                  "content": "$216.40",
                   "textAlign": "right",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
@@ -3919,7 +3919,7 @@
             {
               "type": "frame",
               "id": "RZXeb",
-              "name": "goal · demo-app",
+              "name": "goal · shop-app",
               "width": "fill_container",
               "height": 28,
               "gap": "$space-2",
@@ -3998,7 +3998,7 @@
                       "id": "xKjhT",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "demo-app",
+                      "content": "shop-app",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -4008,7 +4008,7 @@
                       "id": "GHWlf",
                       "name": "purpose",
                       "fill": "$faint",
-                      "content": "the demo trades in its own app at demo.hedge.foundation",
+                      "content": "the shop demo opens in its own app at demo.example.com",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -4063,7 +4063,7 @@
                       "id": "JXGw8",
                       "name": "pr link",
                       "fill": "$accent",
-                      "content": "PR #616",
+                      "content": "PR #342",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -4077,7 +4077,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 92,
-                  "content": "$184.28",
+                  "content": "$205.75",
                   "textAlign": "right",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
@@ -4100,7 +4100,7 @@
             {
               "type": "frame",
               "id": "xtqOV",
-              "name": "task · pr616-order-path-review",
+              "name": "task · pr342-search-bar-review",
               "width": "fill_container",
               "height": 28,
               "gap": "$space-2",
@@ -4179,7 +4179,7 @@
                       "id": "qFksU",
                       "name": "name text",
                       "fill": "$muted",
-                      "content": "pr616-order-path-review",
+                      "content": "pr342-search-bar-review",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -4259,7 +4259,7 @@
             {
               "type": "frame",
               "id": "QXPdz",
-              "name": "sess · PR 616 order-path review",
+              "name": "sess · PR 342 search-bar review",
               "width": "fill_container",
               "height": 28,
               "gap": "$space-2",
@@ -4336,7 +4336,7 @@
                       "id": "mrE6A",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "PR 616 order-path review",
+                      "content": "PR 342 search-bar review",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -4405,7 +4405,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 92,
-                  "content": "~$11.87",
+                  "content": "~$13.25",
                   "textAlign": "right",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
@@ -4429,7 +4429,7 @@
             {
               "type": "frame",
               "id": "a75gZS",
-              "name": "task · real-app-prune",
+              "name": "task · old-page-prune",
               "width": "fill_container",
               "height": 28,
               "gap": "$space-2",
@@ -4496,7 +4496,7 @@
                       "id": "SD5c9",
                       "name": "name text",
                       "fill": "$muted",
-                      "content": "real-app-prune",
+                      "content": "old-page-prune",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -4551,7 +4551,7 @@
                       "id": "HUDFT",
                       "name": "pr link",
                       "fill": "$accent",
-                      "content": "PR #614",
+                      "content": "PR #341",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -4565,7 +4565,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 92,
-                  "content": "$34.74",
+                  "content": "$29.60",
                   "textAlign": "right",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
@@ -4588,7 +4588,7 @@
             {
               "type": "frame",
               "id": "PX9yz",
-              "name": "task · demo-deploy",
+              "name": "task · shop-deploy",
               "width": "fill_container",
               "height": 28,
               "gap": "$space-2",
@@ -4655,7 +4655,7 @@
                       "id": "q0KED",
                       "name": "name text",
                       "fill": "$muted",
-                      "content": "demo-deploy",
+                      "content": "shop-deploy",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -4710,7 +4710,7 @@
                       "id": "ggrI7",
                       "name": "pr link",
                       "fill": "$accent",
-                      "content": "PR #613",
+                      "content": "PR #339",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -4724,7 +4724,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 92,
-                  "content": "$26.47",
+                  "content": "$31.85",
                   "textAlign": "right",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
@@ -4859,7 +4859,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 92,
-                  "content": "$123.41",
+                  "content": "$136.52",
                   "textAlign": "right",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
@@ -4882,7 +4882,7 @@
             {
               "type": "frame",
               "id": "JPVKB",
-              "name": "goal · demo-backend",
+              "name": "goal · catalog-sync",
               "width": "fill_container",
               "height": 28,
               "gap": "$space-2",
@@ -4961,7 +4961,7 @@
                       "id": "bk0fe",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "demo-backend",
+                      "content": "catalog-sync",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -4971,7 +4971,7 @@
                       "id": "Zg3FL",
                       "name": "purpose",
                       "fill": "$faint",
-                      "content": "20 proposals wait on you",
+                      "content": "14 proposals wait on you",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -5026,7 +5026,7 @@
                       "id": "VOvS0",
                       "name": "pr link",
                       "fill": "$accent",
-                      "content": "PR #2888",
+                      "content": "PR #1408",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -5040,7 +5040,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 92,
-                  "content": "$113.87",
+                  "content": "$127.90",
                   "textAlign": "right",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
@@ -5064,7 +5064,7 @@
             {
               "type": "frame",
               "id": "SKAW7",
-              "name": "task · replica-reclaim",
+              "name": "task · thumbnail-clean",
               "width": "fill_container",
               "height": 28,
               "gap": "$space-2",
@@ -5131,7 +5131,7 @@
                       "id": "zNpYm",
                       "name": "name text",
                       "fill": "$muted",
-                      "content": "replica-reclaim",
+                      "content": "thumbnail-clean",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -5210,7 +5210,7 @@
             {
               "type": "frame",
               "id": "D0yfrI",
-              "name": "task · reset-index",
+              "name": "task · retry-email",
               "width": "fill_container",
               "height": 28,
               "gap": "$space-2",
@@ -5277,7 +5277,7 @@
                       "id": "Lk2XD",
                       "name": "name text",
                       "fill": "$muted",
-                      "content": "reset-index",
+                      "content": "retry-email",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -5334,7 +5334,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 92,
-                  "content": "$1.17",
+                  "content": "$2.46",
                   "textAlign": "right",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
@@ -5357,7 +5357,7 @@
             {
               "type": "frame",
               "id": "x775z",
-              "name": "task · drop-bracket-table",
+              "name": "task · drop-coupon-column",
               "width": "fill_container",
               "height": 28,
               "gap": "$space-2",
@@ -5424,7 +5424,7 @@
                       "id": "rkoKi",
                       "name": "name text",
                       "fill": "$muted",
-                      "content": "drop-bracket-table",
+                      "content": "drop-coupon-column",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -5481,7 +5481,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 92,
-                  "content": "$8.09",
+                  "content": "$7.35",
                   "textAlign": "right",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
@@ -5504,7 +5504,7 @@
             {
               "type": "frame",
               "id": "hmJgp",
-              "name": "proj · market-data-pipeline",
+              "name": "proj · data-pipeline",
               "width": "fill_container",
               "height": 28,
               "gap": "$space-2",
@@ -5573,7 +5573,7 @@
                       "id": "Mti66",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "market-data-pipeline",
+                      "content": "data-pipeline",
                       "fontFamily": "$mono",
                       "fontSize": "$type-heading",
                       "fontWeight": "600"
@@ -5583,7 +5583,7 @@
                       "id": "rJ4ZV",
                       "name": "purpose",
                       "fill": "$faint",
-                      "content": "10 done",
+                      "content": "12 done",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -5616,7 +5616,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 92,
-                  "content": "$274.05",
+                  "content": "$318.40",
                   "textAlign": "right",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
@@ -5639,7 +5639,7 @@
             {
               "type": "frame",
               "id": "ic3q8",
-              "name": "proj · nghenhan-mt5",
+              "name": "proj · api-server",
               "width": "fill_container",
               "height": 28,
               "gap": "$space-2",
@@ -5708,7 +5708,7 @@
                       "id": "Sowwb",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "nghenhan-mt5",
+                      "content": "api-server",
                       "fontFamily": "$mono",
                       "fontSize": "$type-heading",
                       "fontWeight": "600"
@@ -5718,7 +5718,7 @@
                       "id": "C0EV0c",
                       "name": "purpose",
                       "fill": "$faint",
-                      "content": "3 done",
+                      "content": "4 done",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -5751,7 +5751,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 92,
-                  "content": "$18.23",
+                  "content": "$24.75",
                   "textAlign": "right",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
@@ -5853,7 +5853,7 @@
                       "id": "eEfZO",
                       "name": "purpose",
                       "fill": "$faint",
-                      "content": "1 done",
+                      "content": "2 done",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -5886,7 +5886,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 92,
-                  "content": "$5.65",
+                  "content": "$6.80",
                   "textAlign": "right",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
@@ -6092,7 +6092,7 @@
                       "id": "BtW8b",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "foundation-apps / next-server",
+                      "content": "web-app / next-server",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -6253,7 +6253,7 @@
                       "id": "zkoKo",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "foundation-apps / next-server",
+                      "content": "web-app / next-server",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -6414,7 +6414,7 @@
                       "id": "iOx7P",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "market-data-pipeline / kubectl",
+                      "content": "data-pipeline / kubectl",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -6575,7 +6575,7 @@
                       "id": "iMhte",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "trading-data-api / python",
+                      "content": "reports-api / python",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -6758,7 +6758,7 @@
                       "id": "XcxZG",
                       "name": "detail",
                       "fill": "$faint",
-                      "content": "kitterm pane lume-cafe postgres (local)",
+                      "content": "kitterm pane docs-site postgres (local)",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -7163,7 +7163,7 @@
             {
               "type": "frame",
               "id": "yfmXv",
-              "name": "review · #2900",
+              "name": "review · #1420",
               "width": "fill_container",
               "height": 44,
               "gap": "$space-2",
@@ -7211,7 +7211,7 @@
                       "id": "T4a1g",
                       "name": "pr link",
                       "fill": "$accent",
-                      "content": "#2900",
+                      "content": "#1420",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -7233,7 +7233,7 @@
                       "id": "Keukl",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "backend / demo-backend",
+                      "content": "backend / catalog-sync",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -7277,7 +7277,7 @@
             {
               "type": "frame",
               "id": "nqPrc",
-              "name": "review · #616",
+              "name": "review · #342",
               "width": "fill_container",
               "height": 44,
               "gap": "$space-2",
@@ -7325,7 +7325,7 @@
                       "id": "L978Qc",
                       "name": "pr link",
                       "fill": "$accent",
-                      "content": "#616",
+                      "content": "#342",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -7347,7 +7347,7 @@
                       "id": "c14u5p",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "nghenhan-monorepo / demo-…",
+                      "content": "storefront / shop-app",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -9070,7 +9070,7 @@
             {
               "type": "frame",
               "id": "SIHcN",
-              "name": "ws · NgheNhanTrading",
+              "name": "ws · acme",
               "width": "fill_container",
               "height": 44,
               "stroke": "$border",
@@ -9124,7 +9124,7 @@
                       "id": "Rk5CC",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "NgheNhanTrading",
+                      "content": "acme",
                       "fontFamily": "$mono",
                       "fontSize": "$type-heading",
                       "fontWeight": "600"
@@ -9155,7 +9155,7 @@
             {
               "type": "frame",
               "id": "UK7z7",
-              "name": "sess · NgheNhanTrading",
+              "name": "sess · acme",
               "width": "fill_container",
               "height": 44,
               "gap": "$space-2",
@@ -9212,7 +9212,7 @@
                       "id": "QIenx",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "NgheNhanTrading",
+                      "content": "acme",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -9379,7 +9379,7 @@
             {
               "type": "frame",
               "id": "zojDX",
-              "name": "proj · nghenhan-monorepo",
+              "name": "proj · storefront",
               "width": "fill_container",
               "height": 44,
               "gap": "$space-2",
@@ -9448,7 +9448,7 @@
                       "id": "vz1SM",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "nghenhan-monore…",
+                      "content": "storefront",
                       "fontFamily": "$mono",
                       "fontSize": "$type-heading",
                       "fontWeight": "600"
@@ -9479,7 +9479,7 @@
             {
               "type": "frame",
               "id": "R7p9Hl",
-              "name": "sess · monorepo-r10",
+              "name": "sess · web-build-r4",
               "width": "fill_container",
               "height": 44,
               "gap": "$space-2",
@@ -9546,7 +9546,7 @@
                       "id": "N5K8D",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "monorepo-r10",
+                      "content": "web-build-r4",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -9601,7 +9601,7 @@
             {
               "type": "frame",
               "id": "b4YPB7",
-              "name": "goal · demo-frontend",
+              "name": "goal · checkout-page",
               "width": "fill_container",
               "height": 44,
               "gap": "$space-2",
@@ -9680,7 +9680,7 @@
                       "id": "tpnml",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "demo-frontend",
+                      "content": "checkout-page",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -9735,7 +9735,7 @@
                       "id": "rP5Kq",
                       "name": "pr link",
                       "fill": "$accent",
-                      "content": "#598",
+                      "content": "#335",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -9747,7 +9747,7 @@
             {
               "type": "frame",
               "id": "K9Ed6",
-              "name": "goal · demo-app",
+              "name": "goal · shop-app",
               "width": "fill_container",
               "height": 44,
               "gap": "$space-2",
@@ -9826,7 +9826,7 @@
                       "id": "mxsuH",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "demo-app",
+                      "content": "shop-app",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -9881,7 +9881,7 @@
                       "id": "v99by",
                       "name": "pr link",
                       "fill": "$accent",
-                      "content": "#616",
+                      "content": "#342",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -9893,7 +9893,7 @@
             {
               "type": "frame",
               "id": "mNWw3",
-              "name": "task · pr616-order-path-review",
+              "name": "task · pr342-search-bar-review",
               "width": "fill_container",
               "height": 44,
               "gap": "$space-2",
@@ -9972,7 +9972,7 @@
                       "id": "goLdl",
                       "name": "name text",
                       "fill": "$muted",
-                      "content": "pr616-order-p…",
+                      "content": "pr342-search-…",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -10027,7 +10027,7 @@
             {
               "type": "frame",
               "id": "h8YGmX",
-              "name": "sess · PR 616 order-path review",
+              "name": "sess · PR 342 search-bar review",
               "width": "fill_container",
               "height": 44,
               "gap": "$space-2",
@@ -10104,7 +10104,7 @@
                       "id": "GdgyU",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "PR 616 order…",
+                      "content": "PR 342 searc…",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -10159,7 +10159,7 @@
             {
               "type": "frame",
               "id": "Zk4Eg",
-              "name": "task · real-app-prune",
+              "name": "task · old-page-prune",
               "width": "fill_container",
               "height": 44,
               "gap": "$space-2",
@@ -10226,7 +10226,7 @@
                       "id": "QKaCU",
                       "name": "name text",
                       "fill": "$muted",
-                      "content": "real-app-prune",
+                      "content": "old-page-prune",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -10281,7 +10281,7 @@
                       "id": "c7fpW",
                       "name": "pr link",
                       "fill": "$accent",
-                      "content": "#614",
+                      "content": "#341",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -10293,7 +10293,7 @@
             {
               "type": "frame",
               "id": "IorYl",
-              "name": "task · demo-deploy",
+              "name": "task · shop-deploy",
               "width": "fill_container",
               "height": 44,
               "gap": "$space-2",
@@ -10360,7 +10360,7 @@
                       "id": "ZBNHL",
                       "name": "name text",
                       "fill": "$muted",
-                      "content": "demo-deploy",
+                      "content": "shop-deploy",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -10415,7 +10415,7 @@
                       "id": "iYhhJ",
                       "name": "pr link",
                       "fill": "$accent",
-                      "content": "#613",
+                      "content": "#339",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -10527,7 +10527,7 @@
             {
               "type": "frame",
               "id": "odhw7",
-              "name": "goal · demo-backend",
+              "name": "goal · catalog-sync",
               "width": "fill_container",
               "height": 44,
               "gap": "$space-2",
@@ -10606,7 +10606,7 @@
                       "id": "PXNjU",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "demo-backend",
+                      "content": "catalog-sync",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -10661,7 +10661,7 @@
                       "id": "G9ZYef",
                       "name": "pr link",
                       "fill": "$accent",
-                      "content": "#2888",
+                      "content": "#1408",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -10673,7 +10673,7 @@
             {
               "type": "frame",
               "id": "xkuLG",
-              "name": "task · replica-reclaim",
+              "name": "task · thumbnail-clean",
               "width": "fill_container",
               "height": 44,
               "gap": "$space-2",
@@ -10740,7 +10740,7 @@
                       "id": "GTLpM",
                       "name": "name text",
                       "fill": "$muted",
-                      "content": "replica-recla…",
+                      "content": "thumbnail-cle…",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -10795,7 +10795,7 @@
             {
               "type": "frame",
               "id": "YTuPr",
-              "name": "task · reset-index",
+              "name": "task · retry-email",
               "width": "fill_container",
               "height": 44,
               "gap": "$space-2",
@@ -10862,7 +10862,7 @@
                       "id": "BwUGr",
                       "name": "name text",
                       "fill": "$muted",
-                      "content": "reset-index",
+                      "content": "retry-email",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -10917,7 +10917,7 @@
             {
               "type": "frame",
               "id": "CHVyl",
-              "name": "task · drop-bracket-table",
+              "name": "task · drop-coupon-column",
               "width": "fill_container",
               "height": 44,
               "gap": "$space-2",
@@ -10984,7 +10984,7 @@
                       "id": "Uvb8K",
                       "name": "name text",
                       "fill": "$muted",
-                      "content": "drop-bracket-…",
+                      "content": "drop-coupon-c…",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -11039,7 +11039,7 @@
             {
               "type": "frame",
               "id": "thXCo",
-              "name": "proj · market-data-pipeline",
+              "name": "proj · data-pipeline",
               "width": "fill_container",
               "height": 44,
               "gap": "$space-2",
@@ -11108,7 +11108,7 @@
                       "id": "eoXVk",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "market-data-pip…",
+                      "content": "data-pipeline",
                       "fontFamily": "$mono",
                       "fontSize": "$type-heading",
                       "fontWeight": "600"
@@ -11139,7 +11139,7 @@
             {
               "type": "frame",
               "id": "JnonQ",
-              "name": "proj · nghenhan-mt5",
+              "name": "proj · api-server",
               "width": "fill_container",
               "height": 44,
               "gap": "$space-2",
@@ -11208,7 +11208,7 @@
                       "id": "oCY6M",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "nghenhan-mt5",
+                      "content": "api-server",
                       "fontFamily": "$mono",
                       "fontSize": "$type-heading",
                       "fontWeight": "600"
@@ -11510,7 +11510,7 @@
                       "id": "gsRRE",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "foundation-apps / next-se…",
+                      "content": "web-app / next-server",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -11614,7 +11614,7 @@
                       "id": "Q4ODpF",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "foundation-apps / next-se…",
+                      "content": "web-app / next-server",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -11718,7 +11718,7 @@
                       "id": "RpxIU",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "market-data-pipeline / ku…",
+                      "content": "data-pipeline / kubectl",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -11822,7 +11822,7 @@
                       "id": "zo9bP",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "trading-data-api / python",
+                      "content": "reports-api / python",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -12172,7 +12172,7 @@
             {
               "type": "frame",
               "id": "aGPyB",
-              "name": "ws · NgheNhanTrading",
+              "name": "ws · acme",
               "width": "fill_container",
               "height": 28,
               "gap": "$space-2",
@@ -12221,7 +12221,7 @@
                       "id": "DD3wC",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "NgheNhanTrading",
+                      "content": "acme",
                       "fontFamily": "$mono",
                       "fontSize": "$type-heading",
                       "fontWeight": "600"
@@ -12231,7 +12231,7 @@
                       "id": "bkNTX",
                       "name": "purpose",
                       "fill": "$faint",
-                      "content": "~/Workspace/NgheNhanTrading · 5 projects · 2 blocked · 1 build",
+                      "content": "~/Workspace/acme · 5 projects · 2 blocked · 1 build",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -12264,7 +12264,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 92,
-                  "content": "$1,849.74",
+                  "content": "$1,070.07",
                   "textAlign": "right",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
@@ -12288,7 +12288,7 @@
             {
               "type": "frame",
               "id": "iILUD",
-              "name": "proj · nghenhan-monorepo",
+              "name": "proj · storefront",
               "width": "fill_container",
               "height": 28,
               "gap": "$space-2",
@@ -12357,7 +12357,7 @@
                       "id": "mZUOh",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "nghenhan-monorepo",
+                      "content": "storefront",
                       "fontFamily": "$mono",
                       "fontSize": "$type-heading",
                       "fontWeight": "600"
@@ -12400,7 +12400,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 92,
-                  "content": "$471.58",
+                  "content": "$438.65",
                   "textAlign": "right",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
@@ -12424,7 +12424,7 @@
             {
               "type": "frame",
               "id": "crCFT",
-              "name": "proj · market-data-pipeline",
+              "name": "proj · data-pipeline",
               "width": "fill_container",
               "height": 28,
               "gap": "$space-2",
@@ -12493,7 +12493,7 @@
                       "id": "V7Vnq",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "market-data-pipeline",
+                      "content": "data-pipeline",
                       "fontFamily": "$mono",
                       "fontSize": "$type-heading",
                       "fontWeight": "600"
@@ -12503,7 +12503,7 @@
                       "id": "b465E",
                       "name": "purpose",
                       "fill": "$faint",
-                      "content": "10 done",
+                      "content": "12 done",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -12536,7 +12536,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 92,
-                  "content": "$274.05",
+                  "content": "$318.40",
                   "textAlign": "right",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
@@ -12609,7 +12609,7 @@
             {
               "type": "frame",
               "id": "NxdWs",
-              "name": "goal · demo-backend",
+              "name": "goal · catalog-sync",
               "width": "fill_container",
               "height": 28,
               "gap": "$space-2",
@@ -12678,7 +12678,7 @@
                       "id": "Fi5ag",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "demo-backend",
+                      "content": "catalog-sync",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -12688,7 +12688,7 @@
                       "id": "ZKJ32",
                       "name": "purpose",
                       "fill": "$faint",
-                      "content": "20 proposals wait on you",
+                      "content": "14 proposals wait on you",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -12743,7 +12743,7 @@
                       "id": "xPyw3",
                       "name": "pr link",
                       "fill": "$accent",
-                      "content": "PR #2888",
+                      "content": "PR #1408",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -12797,7 +12797,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 92,
-                  "content": "$113.87",
+                  "content": "$127.90",
                   "textAlign": "right",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
@@ -16998,7 +16998,7 @@
                 {
                   "type": "frame",
                   "id": "tDJ9Z",
-                  "name": "review · PR #2900",
+                  "name": "review · PR #1420",
                   "width": "fill_container",
                   "height": 28,
                   "gap": "$space-2",
@@ -17046,7 +17046,7 @@
                           "id": "EOhnC",
                           "name": "pr link",
                           "fill": "$accent",
-                          "content": "PR #2900",
+                          "content": "PR #1420",
                           "fontFamily": "$mono",
                           "fontSize": "$type-body",
                           "fontWeight": "normal"
@@ -17068,7 +17068,7 @@
                           "id": "QVWnT",
                           "name": "name text",
                           "fill": "$text",
-                          "content": "backend / demo-backend",
+                          "content": "backend / catalog-sync",
                           "fontFamily": "$mono",
                           "fontSize": "$type-body",
                           "fontWeight": "normal"
@@ -17090,7 +17090,7 @@
                           "id": "Q5zZUw",
                           "name": "title",
                           "fill": "$faint",
-                          "content": "Filter demo accounts out of the accounts list and the daily report",
+                          "content": "Hide sold-out products from the catalog list and the weekly digest",
                           "fontFamily": "$mono",
                           "fontSize": "$type-body",
                           "fontWeight": "normal"
@@ -17156,7 +17156,7 @@
                       "fill": "$muted",
                       "textGrowth": "fixed-width",
                       "width": 86,
-                      "content": "+120 −8",
+                      "content": "+146 −9",
                       "textAlign": "right",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
@@ -17936,7 +17936,7 @@
             {
               "type": "frame",
               "id": "Y7WyV",
-              "name": "proj · fnb-design",
+              "name": "proj · brand-design",
               "width": "fill_container",
               "height": 28,
               "gap": "$space-2",
@@ -17985,7 +17985,7 @@
                       "id": "xv5JV",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "fnb-design",
+                      "content": "brand-design",
                       "fontFamily": "$mono",
                       "fontSize": "$type-heading",
                       "fontWeight": "600"
@@ -18051,7 +18051,7 @@
             {
               "type": "frame",
               "id": "m4D6f",
-              "name": "goal · menu-board",
+              "name": "goal · logo-sheet",
               "width": "fill_container",
               "height": 28,
               "gap": "$space-2",
@@ -18120,7 +18120,7 @@
                       "id": "rg114",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "menu-board",
+                      "content": "logo-sheet",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -18130,7 +18130,7 @@
                       "id": "YDKbH",
                       "name": "purpose",
                       "fill": "$faint",
-                      "content": "the menu board prints from the sheet",
+                      "content": "the logo sheet exports from the file",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -18185,7 +18185,7 @@
                       "id": "O4GPkS",
                       "name": "pr link",
                       "fill": "$muted",
-                      "content": "PR #12",
+                      "content": "PR #27",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -18319,7 +18319,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 92,
-                  "content": "$123.41",
+                  "content": "$136.52",
                   "textAlign": "right",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
@@ -18342,7 +18342,7 @@
             {
               "type": "frame",
               "id": "rArVF",
-              "name": "goal · demo-backend",
+              "name": "goal · catalog-sync",
               "width": "fill_container",
               "height": 28,
               "gap": "$space-2",
@@ -18411,7 +18411,7 @@
                       "id": "cuiwI",
                       "name": "name text",
                       "fill": "$text",
-                      "content": "demo-backend",
+                      "content": "catalog-sync",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -18421,7 +18421,7 @@
                       "id": "SsYR1",
                       "name": "purpose",
                       "fill": "$faint",
-                      "content": "20 proposals wait on you",
+                      "content": "14 proposals wait on you",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -18476,7 +18476,7 @@
                       "id": "LbOt8",
                       "name": "pr link",
                       "fill": "$accent",
-                      "content": "PR #2888",
+                      "content": "PR #1408",
                       "fontFamily": "$mono",
                       "fontSize": "$type-body",
                       "fontWeight": "normal"
@@ -18490,7 +18490,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 92,
-                  "content": "$113.87",
+                  "content": "$127.90",
                   "textAlign": "right",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
@@ -18735,7 +18735,7 @@
                           "id": "U0vUtp",
                           "name": "name text",
                           "fill": "$text",
-                          "content": "foundation-apps / next-server",
+                          "content": "web-app / next-server",
                           "fontFamily": "$mono",
                           "fontSize": "$type-body",
                           "fontWeight": "normal"
@@ -18918,7 +18918,7 @@
                           "id": "vi8XY",
                           "name": "detail",
                           "fill": "$faint",
-                          "content": "kitterm pane lume-cafe postgres (local)",
+                          "content": "kitterm pane docs-site postgres (local)",
                           "fontFamily": "$mono",
                           "fontSize": "$type-body",
                           "fontWeight": "normal"
@@ -19578,7 +19578,7 @@
                   "id": "x514n",
                   "name": "t",
                   "fill": "$muted",
-                  "content": "6. A project with every goal done and no live session starts closed, with its count: 10 done. A goal with no open task starts closed.",
+                  "content": "6. A project with every goal done and no live session starts closed, with its count: 12 done. A goal with no open task starts closed.",
                   "fontFamily": "$mono",
                   "fontSize": "$type-body",
                   "fontWeight": "normal"
