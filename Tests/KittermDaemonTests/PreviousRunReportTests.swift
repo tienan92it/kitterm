@@ -180,6 +180,9 @@ final class PreviousRunReportTests: XCTestCase {
         try await waitFor("last-run.json naming pid \(first.pid)") {
             LastRunStore.read(self.recordFile)?.pid == first.pid
         }
+        // The record names the pid before the daemon binds its port, so the
+        // record alone does not say that a request can connect.
+        try await waitFor("the first run to be healthy") { await self.isHealthy(port: first.port) }
         for name in ["crew-a", "crew-b"] {
             let spawned = try await post(port: first.port, "/api/sessions", body: #"{"name":"\#(name)"}"#)
             XCTAssertEqual(spawned.status, 201, spawned.body)
@@ -230,6 +233,7 @@ final class PreviousRunReportTests: XCTestCase {
         try await waitFor("last-run.json naming pid \(first.pid)") {
             LastRunStore.read(self.recordFile)?.pid == first.pid
         }
+        try await waitFor("the first run to be healthy") { await self.isHealthy(port: first.port) }
         let spawned = try await post(port: first.port, "/api/sessions", body: #"{"name":"crew"}"#)
         XCTAssertEqual(spawned.status, 201, spawned.body)
 
