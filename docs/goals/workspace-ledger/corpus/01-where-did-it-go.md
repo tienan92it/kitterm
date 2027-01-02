@@ -12,15 +12,15 @@ The human's real tree on 2026-09-16, which the reference image
 `00-before-390.png` shows before this goal:
 
 - Registered projects: `kitterm` under `/Users/antran/Workspace`, and
-  `market-data-pipeline` and `nghenhan-mt5` under
-  `/Users/antran/Workspace/NgheNhanTrading`. One discovered checkout,
-  `trading-data-api`, beside them.
+  `media-asset-pipeline` and `orders-admin` under
+  `/Users/antran/Workspace/SampleWebStores`. One discovered checkout,
+  `shop-reports-api`, beside them.
 - `kitterm` holds ten goals, all `done`.
-- `market-data-pipeline` holds `symbol-onboarding`, `active`, with a
-  live crew on it, and `session-aware-sink-health`, `done`.
-- `nghenhan-mt5` is registered with no goal folder.
+- `media-asset-pipeline` holds `catalog-import`, `active`, with a
+  live crew on it, and `stock-aware-sync-health`, `done`.
+- `orders-admin` is registered with no goal folder.
 - Seven live sessions: one foreman with `crew: foreman`, one crew with
-  `goal: symbol-onboarding`, and five plain shells.
+  `goal: catalog-import`, and five plain shells.
 - A quota reading arrived from a statusline render four minutes ago:
   five-hour 24%, seven-day 27%, both resetting later today.
 - Thirty days of daily cost, totalling **$1,177.28**, of which `kitterm`
@@ -50,12 +50,12 @@ The page shows, with no search box and no filter chips anywhere:
    full API rate; a bar for each quota window with its reset countdown;
    and a per-day series. Toggles switch cost to tokens, and 7 to 30 to
    90 days.
-3. `NgheNhanTrading` as a workspace heading, with its cost and cache
-   share, holding `market-data-pipeline`, `nghenhan-mt5` and
-   `trading-data-api`, each with its own cost and share.
-4. `market-data-pipeline` shows `symbol-onboarding` under **working**,
+3. `SampleWebStores` as a workspace heading, with its cost and cache
+   share, holding `media-asset-pipeline`, `orders-admin` and
+   `shop-reports-api`, each with its own cost and share.
+4. `media-asset-pipeline` shows `catalog-import` under **working**,
    because a live session carries its `goal:` label, with the crew's own
-   row beneath it, and `session-aware-sink-health` folded under **done**.
+   row beneath it, and `stock-aware-sync-health` folded under **done**.
 5. `kitterm` appears without a workspace heading, because its parent
    holds no other project, and shows its ten goals folded under
    **done**, with `$926.21` beside it.

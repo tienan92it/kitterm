@@ -237,7 +237,7 @@ describe("the page's lines", () => {
   });
 
   it("prints a row's state as the bracketed word, its model in the third column and its time in the last, nothing else", () => {
-    // Round 10 (the frame `Dashboard 1200`): `◐ path-mapping-real-terminal
+    // Round 10 (the frame `Dashboard 1200`): `◐ image-upload-large-catalog
     // [working] Fable 5.1 4m`. What the agent is doing and where it sits
     // are the name's tooltip, not cells. Round 15: the number column is
     // the cost, so the model is column 3; this page has no rollup, so no

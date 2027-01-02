@@ -14,15 +14,15 @@ import { type FakeElement, fakeStatus, fakeThrow, installFakePage, type FakePage
 
 const NOW = Date.now();
 const DAY = 86_400_000;
-const apps = { id: "foundation-apps", name: "foundation-apps", root: "/Users/an/Workspace/foundation-apps", registered: false };
-const pipeline = { id: "market-data-pipeline", name: "market-data-pipeline", root: "/Users/an/Workspace/market-data-pipeline", registered: true };
+const apps = { id: "web-app", name: "web-app", root: "/Users/an/Workspace/web-app", registered: false };
+const pipeline = { id: "data-pipeline", name: "data-pipeline", root: "/Users/an/Workspace/data-pipeline", registered: true };
 const homebrew = { id: "homebrew", name: "homebrew", root: "/opt/homebrew", registered: false };
 const FOREMAN = "9A1B2C3D-4E5F-4A6B-8C7D-0E1F2A3B4C5D";
 
 const servers = [
   { port: 6379, addresses: ["127.0.0.1", "::1"], pid: 500, program: "redis-server", startedAt: NOW - 12 * DAY, project: homebrew, launcher: undefined, http: false },
   { port: 3000, addresses: ["0.0.0.0", "::"], pid: 440, program: "next-server (v15.1.0)", startedAt: NOW - 25 * DAY, project: apps, launcher: "node", parent: "node", http: true },
-  { port: 5432, addresses: ["127.0.0.1"], pid: 200, program: "postgres", startedAt: NOW - 5 * DAY, session: { id: FOREMAN, name: "lume-cafe postgres (local)" }, http: false },
+  { port: 5432, addresses: ["127.0.0.1"], pid: 200, program: "postgres", startedAt: NOW - 5 * DAY, session: { id: FOREMAN, name: "docs-site postgres (local)" }, http: false },
   { port: 7000, addresses: ["0.0.0.0"], pid: 9, program: "ControlCenter", startedAt: NOW - 25 * DAY },
   { port: 3003, addresses: ["127.0.0.1"], pid: 310, program: "kubectl", startedAt: NOW - 46 * 60_000, project: pipeline, session: { id: FOREMAN, name: "foreman", through: "claude" }, http: true },
 ];
@@ -30,7 +30,7 @@ const servers = [
 const routes: Record<string, unknown> = {
   "/api/sessions": { ok: true, sessions: [] },
   "/api/projects": { projects: [pipeline] },
-  "/api/projects/market-data-pipeline/knowledge": { ok: true, project: "market-data-pipeline", goals: [] },
+  "/api/projects/data-pipeline/knowledge": { ok: true, project: "data-pipeline", goals: [] },
   "/api/approvals": { approvals: [] },
   "/api/archives": { archives: [] },
   "/api/profiles": { profiles: [] },
@@ -91,13 +91,13 @@ describe("the rows", () => {
     expect(row.querySelector(".mark")?.getAttribute("aria-hidden")).toBe("true");
     expect(cells(row)).toEqual([
       "pr@3=localhost:3000",
-      "line-name=foundation-apps / next-server",
+      "line-name=web-app / next-server",
       "line-detail=outside kitterm · node",
       "state=http",
       "binds@2=all hosts",
       "since@4=25d",
     ]);
-    expect(row.querySelector(".line-name")?.title).toBe("foundation-apps / next-server");
+    expect(row.querySelector(".line-name")?.title).toBe("web-app / next-server");
   });
 
   it("links a server that answers HTTP, underlined through the mark like PR #N, with a focus key; a tcp server is plain text", () => {
@@ -110,7 +110,7 @@ describe("the rows", () => {
     expect(cells(postgres)).toEqual([
       "pr@3=localhost:5432",
       "line-name=postgres",
-      "line-detail=kitterm pane lume-cafe postgres (local)",
+      "line-detail=kitterm pane docs-site postgres (local)",
       "state=tcp",
       "binds@2=loopback",
       "since@4=5d",

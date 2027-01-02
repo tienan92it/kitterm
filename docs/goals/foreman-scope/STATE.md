@@ -43,6 +43,6 @@ PR #179 on 2026-10-01.
 
 None. The five completion conditions hold on PR #180. After the human
 merges it: release, `kitterm skills install`, and relabel each foreman's
-pane `crew:foreman` with `scope:<its workspace>`. The NgheNhanTrading
+pane `crew:foreman` with `scope:<its workspace>`. The acme
 foreman then runs the start and upkeep steps in its own scope. To
 reopen, set `Status: active` with a new queue.

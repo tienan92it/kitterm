@@ -10,6 +10,10 @@ decision moves to `docs/adr/`.
 
 ## Toolchain
 
+- A text search does not see a name inside a PNG or a `.pen` export. To
+  remove a name from the tree, also look at each tracked picture:
+  `docs/images/*.png` are copies of `design/exports`, and
+  `docs/goals/*/corpus/` holds real screenshots (2027-01-02, PR #236).
 - `https://kitterm.dev/install.sh` forwards to `scripts/install.sh` on
   `main`: a change of that file reaches every installed version at the
   merge, with no release. The code of `kitterm upgrade` itself changes only
@@ -111,7 +115,8 @@ decision moves to `docs/adr/`.
 - `PreviousRunReportTests.testAKilledRunIsReportedAsUnrecordedWithItsPidTimeAndSessions`
   failed once on PR CI with "Could not connect to the server" on a docs-only
   PR and passed on the rerun: a real-daemon start race. Rerun it before you
-  treat it as a regression (2026-10-14, chore `docs-refresh`).
+  treat it as a regression (2026-10-14, chore `docs-refresh`). It failed a
+  second time on PR CI and passed on the rerun (2027-01-01, PR #236).
 
 - macOS gives another process's environment (`KERN_PROCARGS2`, the
   strings after argv) to the same user for a non-platform binary only:

@@ -30,6 +30,6 @@ final class SessionLabelsScopeKeyTests: XCTestCase {
         let labels = SessionLabels.parse("crew:foreman,scope:/Users/antran/Workspace/kitterm")
         XCTAssertEqual(labels[SessionLabels.scopeKey], "/Users/antran/Workspace/kitterm")
         XCTAssertTrue(labels.matches(filter: "scope:/Users/antran/Workspace/kitterm"))
-        XCTAssertFalse(labels.matches(filter: "scope:/Users/antran/Workspace/NgheNhanTrading"))
+        XCTAssertFalse(labels.matches(filter: "scope:/Users/antran/Workspace/acme"))
     }
 }

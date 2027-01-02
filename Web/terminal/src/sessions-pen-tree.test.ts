@@ -36,11 +36,11 @@ import { goalFactColumns, goalTooltip, headingFactColumns, isOpen, NO_FACT, sess
 /** The page reads the clock, so the fixture's moments sit against it. */
 const NOW = Date.now();
 const W = "/w";
-const NNT = `${W}/NgheNhanTrading`;
+const NNT = `${W}/SampleWebStores`;
 const PR_BASE = "https://github.com/tienan92it/kitterm/pull/";
 const kitterm: ProjectSummary = { id: "kitterm", name: "kitterm", root: `${W}/kitterm`, registered: true, knowledge: "docs/goals", pullRequestBase: PR_BASE };
-const mdp: ProjectSummary = { id: "mdp", name: "market-data-pipeline", root: `${NNT}/market-data-pipeline`, registered: true, knowledge: "docs/goals" };
-const mt5: ProjectSummary = { id: "mt5", name: "nghenhan-mt5", root: `${NNT}/nghenhan-mt5`, registered: true, knowledge: "docs/goals" };
+const mdp: ProjectSummary = { id: "mdp", name: "media-asset-pipeline", root: `${NNT}/media-asset-pipeline`, registered: true, knowledge: "docs/goals" };
+const orders: ProjectSummary = { id: "orders", name: "orders-admin", root: `${NNT}/orders-admin`, registered: true, knowledge: "docs/goals" };
 const ref = (p: ProjectSummary) => ({ id: p.id, name: p.name, root: p.root, registered: p.registered });
 
 const rows = {
@@ -53,9 +53,9 @@ const rows = {
   idle: { id: "s-idle", cwd: kitterm.root!, state: "idle", mergedState: "idle", marks: 1, lastExit: 0, project: ref(kitterm), lastOutputAt: NOW - 3_600_000 } as ModelRow,
   /** The crew of a done goal, still on the tty. */
   crew: {
-    id: "s-crew", name: "path-mapping-real-terminal", cwd: `${mdp.root}/.claude/worktrees/x`, state: "running", mergedState: "working", marks: 0,
-    project: ref(mdp), labels: { crew: "symbol-onboarding", goal: "symbol-onboarding", round: "6" },
-    agentModel: "claude-fable-5-1", agentModelName: "Fable 5.1", agent: { message: "Mapping the path" }, lastOutputAt: NOW - 4 * 60_000,
+    id: "s-crew", name: "image-upload-large-catalog", cwd: `${mdp.root}/.claude/worktrees/x`, state: "running", mergedState: "working", marks: 0,
+    project: ref(mdp), labels: { crew: "catalog-import", goal: "catalog-import", round: "6" },
+    agentModel: "claude-fable-5-1", agentModelName: "Fable 5.1", agent: { message: "Uploading the images" }, lastOutputAt: NOW - 4 * 60_000,
   } as ModelRow,
 };
 const approval: Approval = { id: "a-1", tool: "Bash", input: JSON.stringify({ command: "swift test" }), session: "s-blocked", waitingMs: 45_000 };
@@ -90,12 +90,12 @@ const kittermGoals: KnowledgeSummary[] = [
 ];
 const mdpGoals: KnowledgeSummary[] = [
   {
-    project: "mdp", slug: "symbol-onboarding", goal: "one command onboards a symbol", status: "done", round: 6, budget: 3, costUSD: 41.02,
-    tasks: [{ slug: "path-mapping", state: "done", round: 6, pr: 40 }],
-    rounds: [{ number: 6, started: "2026-09-16", costUSD: 41.02, correction: false }],
+    project: "mdp", slug: "catalog-import", goal: "one command imports a catalog", status: "done", round: 6, budget: 3, costUSD: 28.75,
+    tasks: [{ slug: "image-upload", state: "done", round: 6, pr: 47 }],
+    rounds: [{ number: 6, started: "2026-09-16", costUSD: 28.75, correction: false }],
   },
 ];
-const knowledge: Record<string, KnowledgeSummary[]> = { kitterm: kittermGoals, mdp: mdpGoals, mt5: [] };
+const knowledge: Record<string, KnowledgeSummary[]> = { kitterm: kittermGoals, mdp: mdpGoals, orders: [] };
 
 const tokens = { input: 1, output: 1, cacheCreation: 0, cacheRead: 0, requests: 1 };
 const bucket = (p: { id: string; name: string; root?: string; registered: boolean }, costUSD: number) => ({
@@ -106,14 +106,14 @@ const usage: UsageDaily = {
   totals: { costUSD: 2316.83, apportionedUSD: 0, tokens, sessions: 4, unbilledSessions: 0 },
   projects: [
     bucket(kitterm, 926.21),
-    bucket(mdp, 30.91),
-    bucket(mt5, 2.29),
+    bucket(mdp, 34.56),
+    bucket(orders, 2.47),
     // Sessions in the workspace directory itself, which the workspace's line sums in.
-    bucket({ id: "nnt", name: "NgheNhanTrading", root: NNT, registered: false }, 1216.03),
+    bucket({ id: "nnt", name: "SampleWebStores", root: NNT, registered: false }, 1150.57),
   ],
 };
 
-const projects = [kitterm, mdp, mt5];
+const projects = [kitterm, mdp, orders];
 const allRows = [rows.root, rows.blocked, rows.idle, rows.crew];
 /** What `GET /api/sessions/s-blocked/cost` answers: a bill that began
  * inside the rollup's range. */
@@ -174,7 +174,7 @@ describe("the tree over a fleet shaped like the frame", () => {
   const built = tree({ rows: allRows, projects, goalsOf: (id) => knowledge[id], approvals: [approval], proposed: [], usage, billOf, now: NOW });
 
   it("is one section per lone project or workspace, with the idle shell apart", () => {
-    expect(built.sections.map((s) => [s.key, s.label])).toEqual([["kitterm", "kitterm"], [`workspace:${NNT}`, "NgheNhanTrading"]]);
+    expect(built.sections.map((s) => [s.key, s.label])).toEqual([["kitterm", "kitterm"], [`workspace:${NNT}`, "SampleWebStores"]]);
     expect(built.idle.map((r) => r.id)).toEqual(["s-idle"]);
   });
 
@@ -240,27 +240,27 @@ describe("the tree over a fleet shaped like the frame", () => {
     // A closed project hides everything down to its fold.
     expect(names(["project:kitterm"])).toEqual(["0:kitterm"]);
     // A key of another kind, or of a line not here, changes nothing.
-    expect(names(["task:kitterm:agent-dashboard:no-input-on-the-page", "goal:mdp:symbol-onboarding"])).toEqual(names([]));
+    expect(names(["task:kitterm:agent-dashboard:no-input-on-the-page", "goal:mdp:catalog-import"])).toEqual(names([]));
     expect(names([]).length).toBe(section.lines.length);
   });
 
   it("draws the workspace as the frame does: its cost and agents, the project's done goal open with the crew under it, and a project with no goal", () => {
     const [, section] = built.sections;
     expect(section.lines.map(shape)).toEqual([
-      [0, "NgheNhanTrading", null, ["$1,249.23@2!", "1 agent@4"]],
-      [1, "market-data-pipeline", null, ["$30.91@2!", "1 agent@4"]],
-      [2, "symbol-onboarding", "[done]", ["$41.02@2!", "PR #40@3"]],
-      [3, "path-mapping", "[done]", ["$41.02@2!", "PR #40@3"]],
-      [3, "path-mapping-real-terminal", "[working]", ["–@2!", "Fable 5.1@3", "4m@4"]],
-      [1, "nghenhan-mt5", null, ["$2.29@2!"]],
+      [0, "SampleWebStores", null, ["$1,187.60@2!", "1 agent@4"]],
+      [1, "media-asset-pipeline", null, ["$34.56@2!", "1 agent@4"]],
+      [2, "catalog-import", "[done]", ["$28.75@2!", "PR #47@3"]],
+      [3, "image-upload", "[done]", ["$28.75@2!", "PR #47@3"]],
+      [3, "image-upload-large-catalog", "[working]", ["–@2!", "Fable 5.1@3", "4m@4"]],
+      [1, "orders-admin", null, ["$2.47@2!"]],
     ]);
     // A project with no `pullRequestBase` prints its PR as plain text.
     const task = section.lines[3];
-    expect(task.kind === "task" && [task.title, task.facts.find((f) => f.kind === "pr")?.href]).toEqual(["round 6 · PR #40", undefined]);
+    expect(task.kind === "task" && [task.title, task.facts.find((f) => f.kind === "pr")?.href]).toEqual(["round 6 · PR #47", undefined]);
     const crew = section.lines[4];
-    expect(crew.kind === "session" && crew.title).toBe(`Mapping the path\n${mdp.root}/.claude/worktrees/x`);
+    expect(crew.kind === "session" && crew.title).toBe(`Uploading the images\n${mdp.root}/.claude/worktrees/x`);
     const empty = section.lines[5];
-    expect(empty.kind === "project" && [empty.children, empty.title]).toEqual([false, `${mt5.root}\nno goal folder`]);
+    expect(empty.kind === "project" && [empty.children, empty.title]).toEqual([false, `${orders.root}\nno goal folder`]);
   });
 
   it("gives an approval whose session is gone a line under No project, and draws nothing for no fleet", () => {
@@ -280,7 +280,7 @@ const routes: Record<string, unknown> = {
   "/api/projects": { projects },
   "/api/projects/kitterm/knowledge": { ok: true, project: "kitterm", goals: kittermGoals },
   "/api/projects/mdp/knowledge": { ok: true, project: "mdp", goals: mdpGoals },
-  "/api/projects/mt5/knowledge": { ok: true, project: "mt5", goals: [] },
+  "/api/projects/orders/knowledge": { ok: true, project: "orders", goals: [] },
   "/api/approvals": { approvals: [approval] },
   "/api/sessions/s-blocked/cost": blockedBill,
   "/api/archives": { archives: [{ id: "arch-1", name: "old", cwd: kitterm.root, archivedAt: NOW, project: ref(kitterm) }, { id: "arch-2", cwd: NNT }] },
@@ -308,7 +308,7 @@ const prLinkOf = (line: FakeElement) => {
 describe("the painted tree", () => {
   it("is flat lines in two sections, each line with its mark, its name and its fact cells in columns", () => {
     const sections = page.root.querySelector(".tree")!.querySelectorAll(".tree-section");
-    expect(sections.map((s) => s.getAttribute("aria-label"))).toEqual(["kitterm", "NgheNhanTrading"]);
+    expect(sections.map((s) => s.getAttribute("aria-label"))).toEqual(["kitterm", "SampleWebStores"]);
     const [kittermSection, workspace] = sections;
     const lines = kittermSection.querySelectorAll(".line").filter((l) => !l.classList.contains("line-approval"));
     // Rule A of the Components frame: a project and a goal wear the
@@ -352,16 +352,16 @@ describe("the painted tree", () => {
     // The workspace wears no mark; a project with nothing under it wears
     // none either.
     const heads = workspace.querySelectorAll(".line-name").filter((n) => n.tagName === "H2" || n.tagName === "H3");
-    expect(heads.map((h) => [h.tagName, h.textContent])).toEqual([["H2", "NgheNhanTrading"], ["H3", "market-data-pipeline"], ["H3", "nghenhan-mt5"]]);
+    expect(heads.map((h) => [h.tagName, h.textContent])).toEqual([["H2", "SampleWebStores"], ["H3", "media-asset-pipeline"], ["H3", "orders-admin"]]);
     expect(workspace.querySelectorAll(".line-workspace").map((l) => l.querySelector(".mark")?.className)).toEqual(["mark disclosure"]);
     expect(workspace.querySelectorAll(".line-project").map((l) => l.querySelector(".mark")?.className)).toEqual(["mark disclosure", "mark blank"]);
     const crew = workspace.querySelectorAll(".row-line")[0];
-    expect(cellsOf(crew)).toEqual(["folder line-name=path-mapping-real-terminal", "state running=[working]", "cost=–@2!", "model=Fable 5.1@3", "since=4m@4"]);
+    expect(cellsOf(crew)).toEqual(["folder line-name=image-upload-large-catalog", "state running=[working]", "cost=–@2!", "model=Fable 5.1@3", "since=4m@4"]);
     // The pipeline has no `pullRequestBase`: its task's PR is plain text.
     const task = workspace.querySelectorAll(".line-task")[0];
-    expect(cellsOf(task)).toEqual(["line-name=path-mapping", "state done=[done]", "cost=$41.02@2!", "pr=PR #40@3"]);
+    expect(cellsOf(task)).toEqual(["line-name=image-upload", "state done=[done]", "cost=$28.75@2!", "pr=PR #47@3"]);
     expect(prLinkOf(task)).toBeNull();
-    expect(task.querySelector(".line-name")?.title).toBe("round 6 · PR #40");
+    expect(task.querySelector(".line-name")?.title).toBe("round 6 · PR #47");
   });
 
   it("draws no card, no heading chrome, no profile select and no dropping fact in the tree", () => {
@@ -397,7 +397,7 @@ describe("the painted tree", () => {
     const children = folds.children.filter((c): c is FakeElement => typeof c !== "string");
     expect(children.map((c) => `${c.tagName.toLowerCase()}.${c.className}`)).toEqual(["details.fold", "details.fold", "p.push"]);
     expect(children.map((c) => c.querySelector(".line-name")?.textContent ?? c.querySelector(".push-switch")?.textContent)).toEqual(["Archived (2)", "1 idle shell", "Notify this deviceoff"]);
-    expect(children[0].querySelectorAll(".archived-name").map((n) => n.textContent)).toEqual(["old", "NgheNhanTrading"]);
+    expect(children[0].querySelectorAll(".archived-name").map((n) => n.textContent)).toEqual(["old", "SampleWebStores"]);
     const idle = children[1].querySelectorAll(".row-line");
     expect(idle).toHaveLength(1);
     expect(cellsOf(idle[0])).toEqual(["folder line-name=kitterm", "state idle=[idle]", "cost=–@2!", "since=1h@4"]);
@@ -416,21 +416,21 @@ describe("the painted tree", () => {
 
 // --- a done goal inside the fold ---------------------------------------------
 
-/** Three done goals under nghenhan-mt5: the latest, which shows open with
- * two of its three done tasks; `bars`, folded, with two tasks; `bare`,
+/** Three done goals under orders-admin: the latest, which shows open with
+ * two of its three done tasks; `base`, folded, with two tasks; `bare`,
  * folded, with none. */
-const mt5Goals: KnowledgeSummary[] = [
+const ordersGoals: KnowledgeSummary[] = [
   {
-    project: "mt5", slug: "latest", goal: "latest", status: "done", round: 3, budget: 3,
+    project: "orders", slug: "latest", goal: "latest", status: "done", round: 3, budget: 3,
     tasks: [{ slug: "l-a", state: "done", round: 3, pr: 9 }, { slug: "l-b", state: "done", round: 2, pr: 8 }, { slug: "l-c", state: "done", round: 1 }],
     rounds: [{ number: 3, started: "2026-09-18", correction: false }],
   },
   {
-    project: "mt5", slug: "bars", goal: "bars", status: "done", round: 2, budget: 3,
+    project: "orders", slug: "base", goal: "base", status: "done", round: 2, budget: 3,
     tasks: [{ slug: "b-a", state: "done", round: 2, pr: 5 }, { slug: "b-b", state: "done", round: 1, pr: 4 }, { slug: "b-c", state: "done", round: 1 }],
     rounds: [{ number: 2, started: "2026-09-10", correction: false }],
   },
-  { project: "mt5", slug: "bare", goal: "bare", status: "done", round: 1, budget: 3, rounds: [{ number: 1, started: "2026-09-09", correction: false }] },
+  { project: "orders", slug: "bare", goal: "bare", status: "done", round: 1, budget: 3, rounds: [{ number: 1, started: "2026-09-09", correction: false }] },
 ];
 
 describe("a done goal inside the N done fold", () => {
@@ -438,7 +438,7 @@ describe("a done goal inside the N done fold", () => {
   // disclosure and opens to its tasks, inside the fold too; a goal with
   // no task wears no mark. Chartered, the fold used to hold the goal's
   // head line alone, its triangle opening nothing.
-  const built = tree({ rows: [], projects: [mt5], goalsOf: (id) => (id === "mt5" ? mt5Goals : null), approvals: [], proposed: [], usage: null, now: NOW });
+  const built = tree({ rows: [], projects: [orders], goalsOf: (id) => (id === "orders" ? ordersGoals : null), approvals: [], proposed: [], usage: null, now: NOW });
   const [section] = built.sections;
   const fold = section.lines[section.lines.length - 1];
 
@@ -446,7 +446,7 @@ describe("a done goal inside the N done fold", () => {
     // No rollup here, so no cost column; the round and the counter are the
     // tooltip (round 15), and the PR keeps column 3.
     expect(section.lines.map(shape)).toEqual([
-      [0, "nghenhan-mt5", null, []],
+      [0, "orders-admin", null, []],
       [1, "latest", "[done]", ["PR #9@3"]],
       [2, "l-a", "[done]", ["PR #9@3"]],
       [2, "l-b", "[done]", ["PR #8@3"]],
@@ -454,55 +454,55 @@ describe("a done goal inside the N done fold", () => {
     ]);
     expect(section.lines.slice(1, 4).map((l) => l.title)).toEqual(["r3/3", "round 3 · PR #9", "round 2 · PR #8"]);
     expect(fold.kind === "fold" && fold.lines.map(shape)).toEqual([
-      [1, "bars", "[done]", ["PR #5@3"]],
+      [1, "base", "[done]", ["PR #5@3"]],
       [2, "b-a", "[done]", ["PR #5@3"]],
       [2, "b-b", "[done]", ["PR #4@3"]],
       [2, "b-c", "[done]", []],
       [1, "bare", "[done]", []],
     ]);
     expect(fold.kind === "fold" && fold.lines.map((l) => l.title)).toEqual(["r2/3", "round 2 · PR #5", "round 1 · PR #4", "round 1", "r1/3"]);
-    const [bars, , , , bare] = fold.kind === "fold" ? fold.lines : [];
-    expect(bars.kind === "goal" && [bars.children, bars.closed, bars.href]).toEqual([true, true, "/md?project=mt5&path=bars/STATE.md"]);
+    const [base, , , , bare] = fold.kind === "fold" ? fold.lines : [];
+    expect(base.kind === "goal" && [base.children, base.closed, base.href]).toEqual([true, true, "/md?project=orders&path=base/STATE.md"]);
     expect(bare.kind === "goal" && [bare.children, bare.closed]).toEqual([false, true]);
     // The goal outside the fold starts open, as before.
     const latest = section.lines[1];
     expect(latest.kind === "goal" && [latest.children, latest.closed]).toEqual([true, undefined]);
-    expect([isOpen(latest, new Set()), isOpen(bars, new Set()), isOpen(bars, new Set(["goal:mt5:bars"]))]).toEqual([true, false, true]);
+    expect([isOpen(latest, new Set()), isOpen(base, new Set()), isOpen(base, new Set(["goal:orders:base"]))]).toEqual([true, false, true]);
   });
 
   it("hides its tasks until its key is toggled, and shows them all then", () => {
     const names = (toggled: string[]) => (fold.kind === "fold" ? visibleLines(fold.lines, new Set(toggled)).map((l) => `${l.depth}:${l.name}`) : []);
-    expect(names([])).toEqual(["1:bars", "1:bare"]);
-    expect(names(["goal:mt5:bars"])).toEqual(["1:bars", "2:b-a", "2:b-b", "2:b-c", "1:bare"]);
+    expect(names([])).toEqual(["1:base", "1:bare"]);
+    expect(names(["goal:orders:base"])).toEqual(["1:base", "2:b-a", "2:b-b", "2:b-c", "1:bare"]);
     // The same key on the goal outside the fold closes it.
     // The project's goals are all done and no session is live, so the
     // project starts closed (approved rule 3); its key opens it.
-    expect(visibleLines(section.lines, new Set()).map((l) => `${l.depth}:${l.name}`)).toEqual(["0:nghenhan-mt5"]);
-    expect(visibleLines(section.lines, new Set(["project:mt5", "goal:mt5:latest"])).map((l) => `${l.depth}:${l.name}`)).toEqual(["0:nghenhan-mt5", "1:latest", "1:2 done"]);
+    expect(visibleLines(section.lines, new Set()).map((l) => `${l.depth}:${l.name}`)).toEqual(["0:orders-admin"]);
+    expect(visibleLines(section.lines, new Set(["project:orders", "goal:orders:latest"])).map((l) => `${l.depth}:${l.name}`)).toEqual(["0:orders-admin", "1:latest", "1:2 done"]);
   });
 
   it("paints the goal with tasks as a closed triangle that opens to them, and the goal without as a blank mark", async () => {
-    const was = routes["/api/projects/mt5/knowledge"];
-    routes["/api/projects/mt5/knowledge"] = { ok: true, project: "mt5", goals: mt5Goals };
+    const was = routes["/api/projects/orders/knowledge"];
+    routes["/api/projects/orders/knowledge"] = { ok: true, project: "orders", goals: ordersGoals };
     await page.poll();
     // The project starts closed (approved rule 3): open it first.
-    page.root.querySelectorAll("button").find((b) => b.getAttribute("aria-label") === "Open nghenhan-mt5")!.click();
+    page.root.querySelectorAll("button").find((b) => b.getAttribute("aria-label") === "Open orders-admin")!.click();
     await page.settle();
     const workspace = page.root.querySelector(".tree")!.querySelectorAll(".tree-section")[1];
     const fold = workspace.querySelectorAll(".fold").find((f) => f.querySelector("summary")?.querySelector(".line-name")?.textContent === "2 done")!;
     expect(fold.querySelector("summary")?.className).toBe("line line-fold");
     const inside = () => fold.querySelector(".fold-body")!.querySelectorAll(".line").map((l) => `${l.querySelector(".mark")?.tagName}.${l.querySelector(".mark")?.className}:${l.querySelector(".line-name")?.textContent}`);
-    expect(inside()).toEqual(["BUTTON.mark disclosure:bars", "SPAN.mark blank:bare"]);
+    expect(inside()).toEqual(["BUTTON.mark disclosure:base", "SPAN.mark blank:bare"]);
     const triangle = fold.querySelector(".fold-body")!.querySelector("button")!;
-    expect([triangle.textContent, triangle.getAttribute("aria-expanded"), triangle.getAttribute("aria-label")]).toEqual(["▶", "false", "Open bars"]);
+    expect([triangle.textContent, triangle.getAttribute("aria-expanded"), triangle.getAttribute("aria-label")]).toEqual(["▶", "false", "Open base"]);
     triangle.click();
     await page.settle();
     const opened = page.root.querySelector(".tree")!.querySelectorAll(".tree-section")[1].querySelectorAll(".fold").find((f) => f.querySelector("summary")?.querySelector(".line-name")?.textContent === "2 done")!;
     expect(opened.querySelector(".fold-body")!.querySelectorAll(".line").map((l) => `${l.querySelector(".mark")?.className}:${l.querySelector(".line-name")?.textContent}`)).toEqual([
-      "mark disclosure:bars", "mark done:b-a", "mark done:b-b", "mark done:b-c", "mark blank:bare",
+      "mark disclosure:base", "mark done:b-a", "mark done:b-b", "mark done:b-c", "mark blank:bare",
     ]);
     expect(opened.querySelector(".fold-body")!.querySelector("button")?.textContent).toBe("▼");
-    routes["/api/projects/mt5/knowledge"] = was;
+    routes["/api/projects/orders/knowledge"] = was;
     await page.poll();
   });
 });

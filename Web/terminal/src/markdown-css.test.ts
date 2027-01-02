@@ -118,7 +118,7 @@ describe("the md-* sizes, the one exception to the type scale", () => {
     // the header-nowrap rule from the test above still holds a header out
     // of it; a cell's code carries no white-space of its own (same test),
     // so it inherits `overflow-wrap: normal` from `td` and wraps only at a
-    // space: a spaceless run (`lume__whoami`) is never split, a sentence
+    // space: a spaceless run (`acme__whoami`) is never split, a sentence
     // wraps instead of forcing the column open.
     expect(decl(".md-body th", "white-space")).toBe("nowrap");
     expect(decl(".md-body td code", "overflow-wrap")).toBeUndefined();

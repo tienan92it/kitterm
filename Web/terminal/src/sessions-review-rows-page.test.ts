@@ -19,7 +19,7 @@ const at = (ms: number): string => new Date(ms).toISOString();
 const BASE = "https://github.com/tienan92it/kitterm/pull/";
 const kitterm: ProjectSummary = { id: "kitterm", name: "kitterm", root: "/Users/an/Workspace/kitterm", registered: true, knowledge: "docs/goals", pullRequestBase: BASE };
 /** On GitHub too, so its pull requests are rows of the same section. */
-const cafe: ProjectSummary = { id: "lume-cafe", name: "lume-cafe", root: "/Users/an/Sites/lume-cafe", registered: true, knowledge: "docs/goals", pullRequestBase: "https://github.com/tienan92it/lume-cafe/pull/" };
+const site: ProjectSummary = { id: "docs-site", name: "docs-site", root: "/Users/an/Sites/docs-site", registered: true, knowledge: "docs/goals", pullRequestBase: "https://github.com/tienan92it/docs-site/pull/" };
 
 const pull = (number: number, head: string, extra: Record<string, unknown> = {}) => ({
   number, title: `t${number}`, state: "open", draft: false, headRefName: head, url: `${BASE}${number}`, additions: 1, deletions: 0, ...extra,
@@ -27,7 +27,7 @@ const pull = (number: number, head: string, extra: Record<string, unknown> = {})
 
 const routes: Record<string, unknown> = {
   "/api/sessions": { ok: true, sessions: [] },
-  "/api/projects": { projects: [kitterm, cafe] },
+  "/api/projects": { projects: [kitterm, site] },
   "/api/projects/kitterm/knowledge": {
     ok: true, project: "kitterm", source: "origin/main",
     goals: [
@@ -46,10 +46,10 @@ const routes: Record<string, unknown> = {
       pull(150, "goal/old", { state: "merged", updatedAt: at(NOW - 9 * DAY) }),
     ],
   },
-  "/api/projects/lume-cafe/knowledge": { ok: true, project: "lume-cafe", goals: [{ slug: "product-definition", goal: "the product brief", status: "active" }] },
-  "/api/projects/lume-cafe/pulls": {
-    ok: true, project: "lume-cafe", readAt: NOW - 20_000, ageSeconds: 20,
-    pulls: [pull(1, "goal/product-definition", { url: "https://github.com/tienan92it/lume-cafe/pull/1", ci: "pending", title: "Product brief for the cafe", additions: 40, deletions: 0, updatedAt: at(NOW - DAY) })],
+  "/api/projects/docs-site/knowledge": { ok: true, project: "docs-site", goals: [{ slug: "page-templates", goal: "the page templates", status: "active" }] },
+  "/api/projects/docs-site/pulls": {
+    ok: true, project: "docs-site", readAt: NOW - 20_000, ageSeconds: 20,
+    pulls: [pull(3, "goal/page-templates", { url: "https://github.com/tienan92it/docs-site/pull/3", ci: "pending", title: "Page templates for the site", additions: 40, deletions: 0, updatedAt: at(NOW - DAY) })],
   },
   "/api/approvals": { approvals: [] },
   "/api/archives": { archives: [] },
@@ -86,7 +86,7 @@ describe("the header", () => {
 
 describe("the rows", () => {
   it("draws one line per ready pull request, the longest wait first, and the drafts line last", () => {
-    expect(rows().map((row) => row.querySelector(".pr")?.textContent)).toEqual(["PR #1", "PR #156", "PR #180", "PR #177"]);
+    expect(rows().map((row) => row.querySelector(".pr")?.textContent)).toEqual(["PR #3", "PR #156", "PR #180", "PR #177"]);
     expect(lines().at(-1)).toBe(fold());
     expect(fold().textContent).toBe("▶2 drafts");
   });
@@ -112,8 +112,8 @@ describe("the rows", () => {
   it("links PR #N through the project's base, with a focus key", () => {
     const first = rows()[0];
     const link = first.querySelector("a")!;
-    expect([link.className, link.href, link.getAttribute("data-focus"), link.textContent]).toEqual(["pr-link", "https://github.com/tienan92it/lume-cafe/pull/1", "review:lume-cafe:1", "PR #1"]);
-    expect(first.querySelector(".line-name")?.textContent).toBe("lume-cafe / product-definition");
+    expect([link.className, link.href, link.getAttribute("data-focus"), link.textContent]).toEqual(["pr-link", "https://github.com/tienan92it/docs-site/pull/3", "review:docs-site:3", "PR #3"]);
+    expect(first.querySelector(".line-name")?.textContent).toBe("docs-site / page-templates");
     expect(first.querySelector(".pr-prefix")?.textContent).toBe("PR ");
   });
 
@@ -187,10 +187,10 @@ describe("the drafts fold", () => {
 describe("the section with no pull request to list", () => {
   it("says so in the header, and keeps the drafts line when drafts exist", async () => {
     const was = routes["/api/projects/kitterm/pulls"] as { pulls: unknown[] };
-    const cafeWas = routes["/api/projects/lume-cafe/pulls"] as { pulls: unknown[] };
+    const siteWas = routes["/api/projects/docs-site/pulls"] as { pulls: unknown[] };
     const later = vi.spyOn(Date, "now");
     try {
-      routes["/api/projects/lume-cafe/pulls"] = { ...cafeWas, pulls: [] };
+      routes["/api/projects/docs-site/pulls"] = { ...siteWas, pulls: [] };
       routes["/api/projects/kitterm/pulls"] = { ...was, pulls: [pull(186, "goal/sessions-workflow", { draft: true })] };
       later.mockReturnValue(NOW + 300_000);
       await page.poll();
@@ -211,7 +211,7 @@ describe("the section with no pull request to list", () => {
       expect(block().hidden).toBe(true);
     } finally {
       routes["/api/projects/kitterm/pulls"] = was;
-      routes["/api/projects/lume-cafe/pulls"] = cafeWas;
+      routes["/api/projects/docs-site/pulls"] = siteWas;
       later.mockReturnValue(NOW + 660_000);
       await page.poll();
       later.mockRestore();

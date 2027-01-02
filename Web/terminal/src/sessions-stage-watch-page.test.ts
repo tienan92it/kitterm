@@ -16,15 +16,15 @@ import { type ProjectSummary } from "./sessions-model";
 
 const BASE = "https://github.com/tienan92it/kitterm/pull/";
 const kitterm: ProjectSummary = { id: "kitterm", name: "kitterm", root: "/Users/an/Workspace/kitterm", registered: true, knowledge: "docs/goals", pullRequestBase: BASE };
-const local: ProjectSummary = { id: "fnb", name: "fnb-design", root: "/Users/an/Sites/fnb-design", registered: true, knowledge: "docs/goals" };
+const local: ProjectSummary = { id: "brand", name: "brand-design", root: "/Users/an/Sites/brand-design", registered: true, knowledge: "docs/goals" };
 
 const routes: Record<string, unknown> = {
   "/api/sessions": { ok: true, sessions: [] },
   "/api/projects": { projects: [kitterm, local] },
-  "/api/projects/kitterm/knowledge": { ok: true, project: "kitterm", goals: [{ slug: "demo-backend", goal: "the demo trades", status: "waiting", round: 2, budget: 3, pullRequest: 2888, tasks: [{ slug: "replica-reclaim", state: "pending" }] }] },
-  "/api/projects/fnb/knowledge": { ok: true, project: "fnb", goals: [{ slug: "menu-board", status: "active", tasks: [{ slug: "print", state: "pending" }] }] },
+  "/api/projects/kitterm/knowledge": { ok: true, project: "kitterm", goals: [{ slug: "catalog-sync", goal: "the catalog syncs", status: "waiting", round: 2, budget: 3, pullRequest: 1408, tasks: [{ slug: "thumbnail-clean", state: "pending" }] }] },
+  "/api/projects/brand/knowledge": { ok: true, project: "brand", goals: [{ slug: "logo-sheet", status: "active", tasks: [{ slug: "export", state: "pending" }] }] },
   // What the route would say to a full token; a watch page never asks.
-  "/api/projects/kitterm/pulls": { ok: true, project: "kitterm", readAt: Date.now(), pulls: [{ number: 2888, state: "open", draft: false, headRefName: "goal/demo-backend", ci: "passing" }] },
+  "/api/projects/kitterm/pulls": { ok: true, project: "kitterm", readAt: Date.now(), pulls: [{ number: 1408, state: "open", draft: false, headRefName: "goal/catalog-sync", ci: "passing" }] },
   "/api/approvals": { approvals: [] },
   "/api/archives": { archives: [] },
   "/api/usage/limits": { ok: true, hasReading: false },
@@ -87,9 +87,9 @@ describe("a watch page", () => {
   });
 
   it("keeps the stage word and the pull request number, and gives no reason for the missing state", () => {
-    const goal = page.root.querySelectorAll(".goal-line").find((g) => g.querySelector(".line-name")?.textContent === "demo-backend")!;
+    const goal = page.root.querySelectorAll(".goal-line").find((g) => g.querySelector(".line-name")?.textContent === "catalog-sync")!;
     expect(goal.querySelector(".state")?.textContent).toBe("[blocked]");
-    expect(goal.querySelector(".pr")?.textContent).toBe("PR #2888");
+    expect(goal.querySelector(".pr")?.textContent).toBe("PR #1408");
     expect(page.root.textContent).not.toContain("pull request states are not read");
     expect(page.root.textContent).not.toContain("Pull request states are not read");
   });

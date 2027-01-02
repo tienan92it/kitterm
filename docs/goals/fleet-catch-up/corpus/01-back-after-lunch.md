@@ -10,10 +10,10 @@ of `daemon-last-words` used, with these rows and goals:
 
 - Two sessions in `needs-input`, both named for their folder, both with
   the agent message "Adopt two active Claude sessions finished".
-- Two sessions `failed (1)`, one under `market-data-pipeline` and one
+- Two sessions `failed (1)`, one under `data-pipeline` and one
   under no project.
 - One foreman session, `done`, with a note.
-- One idle session under `trading-data-api` in a subfolder,
+- One idle session under `reports-api` in a subfolder,
   `docs/postman`.
 - The `kitterm` project with two goals whose files still hold the
   template placeholders, and seven goals with `Status: done`.

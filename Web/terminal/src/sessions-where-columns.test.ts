@@ -19,18 +19,18 @@ const tokens: UsageTokens = { input: 1, output: 1, cacheCreation: 0, cacheRead: 
 const bucket = (ref: ProjectRef, costUSD: number, sessions: number) => ({ ...ref, root: ref.root!, registered: true, costUSD, apportionedUSD: 0, tokens, sessions, unbilledSessions: 0 });
 
 const kitterm: ProjectRef = { id: "kitterm", name: "kitterm", root: `${W}/kitterm`, registered: true };
-const mdp: ProjectRef = { id: "mdp", name: "market-data-pipeline", root: `${W}/market-data-pipeline`, registered: true };
-const mt5: ProjectRef = { id: "mt5", name: "nghenhan-mt5", root: `${W}/nghenhan-mt5`, registered: true };
-const projects: ProjectSummary[] = [kitterm, mdp, mt5].map((p) => ({ ...p, knowledge: "docs/goals" }));
+const mdp: ProjectRef = { id: "mdp", name: "data-pipeline", root: `${W}/data-pipeline`, registered: true };
+const api: ProjectRef = { id: "api", name: "api-server", root: `${W}/api-server`, registered: true };
+const projects: ProjectSummary[] = [kitterm, mdp, api].map((p) => ({ ...p, knowledge: "docs/goals" }));
 
-/** The frame's `by project` and `by goal` filters: $959.41 over three
+/** The frame's `by project` and `by goal` filters: $963.24 over three
  * roots, the goals' Cost lines claiming $143.85 of it. */
 const report: UsageDaily = {
   ok: true, timeZone: "Asia/Ho_Chi_Minh", from: "2026-08-19", to: "2026-09-17", refreshedAt: 1, recordedSessions: 104,
   days: [],
-  totals: { costUSD: 959.41, apportionedUSD: 0, unsplitUSD: 0, tokens, sessions: 104, unbilledSessions: 0, apiMs: 42.1 * 3_600_000, measuredUSD: 959.41 },
+  totals: { costUSD: 963.24, apportionedUSD: 0, unsplitUSD: 0, tokens, sessions: 104, unbilledSessions: 0, apiMs: 42.1 * 3_600_000, measuredUSD: 963.24 },
   models: [],
-  projects: [bucket(kitterm, 926.21, 92), bucket(mdp, 30.91, 10), bucket(mt5, 2.29, 2)],
+  projects: [bucket(kitterm, 926.21, 92), bucket(mdp, 34.56, 10), bucket(api, 2.47, 2)],
   roles: [],
   lowCache: [],
 };
@@ -52,11 +52,11 @@ const yieldReport: YieldReport = {
   projects: [
     { ...kitterm, root: kitterm.root!, yield: { checkout: true, remote: true, branch: "origin/main", mergedPullRequests: 83, mergedLines: 58_853, releases: 24,
       pullRequests: [{ number: 121, lines: 572 }, { number: 122, lines: 1774 }, { number: 123, lines: 1413 }, { number: 124, lines: 414 }] } },
-    { ...mdp, root: mdp.root!, yield: { checkout: true, remote: true, branch: "origin/main", mergedPullRequests: 10, mergedLines: 900, releases: 0, pullRequests: [] } },
+    { ...mdp, root: mdp.root!, yield: { checkout: true, remote: true, branch: "origin/main", mergedPullRequests: 12, mergedLines: 900, releases: 0, pullRequests: [] } },
     // A remote with nothing merged in the range: a dash, never `0 PRs`.
-    { ...mt5, root: mt5.root!, yield: { checkout: true, remote: true, branch: "origin/main", mergedPullRequests: 0, mergedLines: 0, releases: 0, pullRequests: [] } },
+    { ...api, root: api.root!, yield: { checkout: true, remote: true, branch: "origin/main", mergedPullRequests: 0, mergedLines: 0, releases: 0, pullRequests: [] } },
   ],
-  totals: { checkouts: 3, counted: 3, mergedPullRequests: 93, mergedLines: 59_753, releases: 24 },
+  totals: { checkouts: 3, counted: 3, mergedPullRequests: 95, mergedLines: 59_753, releases: 24 },
 };
 
 /** A round record; `minutes` is its wall time, the working time the task
@@ -67,7 +67,7 @@ const goal = (project: ProjectRef, slug: string, rounds: RoundRecord[]): { proje
 
 /** kitterm's ten goals: three with rounds in the range (the frame's rows)
  * and seven the count column counts and nothing else; two for the
- * pipeline; none for the MT5 root. */
+ * pipeline; none for the api-server root. */
 const goals = [
   goal(kitterm, "workspace-ledger", [
     round(1, "capture-the-quota", 17.74, 122, 45),
@@ -92,8 +92,8 @@ describe("WHERE columns per filter (the Components frame)", () => {
   it("by project: the goals, the merged PRs, the cost a PR; a root with no goal and nothing merged prints dashes", () => {
     expect(cells("project")).toEqual([
       ["kitterm", "$926.21", "10 goals", "83 PRs", "$11.16/PR"],
-      ["market-data-pipeline", "$30.91", "2 goals", "10 PRs", "$3.09/PR"],
-      ["nghenhan-mt5", "$2.29", DASH, DASH, DASH],
+      ["data-pipeline", "$34.56", "2 goals", "12 PRs", "$2.88/PR"],
+      ["api-server", "$2.47", DASH, DASH, DASH],
     ]);
   });
 
@@ -109,7 +109,7 @@ describe("WHERE columns per filter (the Components frame)", () => {
       ["backfill", DASH, DASH, DASH, DASH],
       ["ingest", DASH, DASH, DASH, DASH],
       ...["a", "b", "c", "d", "e", "f", "g"].map((s) => [`older-${s}`, DASH, DASH, DASH, DASH]),
-      ["no round record", "$815.56", "85%", DASH, DASH],
+      ["no round record", "$819.39", "85%", DASH, DASH],
     ]);
     expect(panel.note).toBe("85% names no round, so it cannot be valued");
   });
@@ -132,7 +132,7 @@ describe("WHERE columns per filter (the Components frame)", () => {
       ["catch-up-folds", "$8.00", "15m", DASH, DASH],
       ["the-floor", "$8.00", "25m", "PR #124", "$0.019/line"],
       ["the-page", "$2.95", "5m", DASH, DASH],
-      ["no round record", "$815.56", "85%", DASH, DASH],
+      ["no round record", "$819.39", "85%", DASH, DASH],
     ]);
   });
 

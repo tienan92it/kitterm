@@ -26,15 +26,15 @@ final class PullRequestBaseTests: XCTestCase {
     }
 
     /// A multi-account SSH setup names a `Host` alias in `~/.ssh/config`,
-    /// so the remote reads `git@github.com-tienan92it:nghenhan/nghenhan-mt5.git`;
+    /// so the remote reads `git@github.com-tienan92it:acme/api-server.git`;
     /// the alias is the SSH host, not the web host, and the base is the
     /// same `https://github.com/` one.
     func testAnSSHConfigHostAliasParsesToTheSameBase() {
-        let base = "https://github.com/nghenhan/nghenhan-mt5/pull/"
-        XCTAssertEqual(PullRequestBase.parse(remote: "git@github.com-tienan92it:nghenhan/nghenhan-mt5.git\n"), base)
-        XCTAssertEqual(PullRequestBase.parse(remote: "git@github.com-work:nghenhan/nghenhan-mt5.git"), base)
-        XCTAssertEqual(PullRequestBase.parse(remote: "git@github.com_2:nghenhan/nghenhan-mt5"), base)
-        XCTAssertEqual(PullRequestBase.parse(remote: "ssh://git@github.comX/nghenhan/nghenhan-mt5.git"), base)
+        let base = "https://github.com/acme/api-server/pull/"
+        XCTAssertEqual(PullRequestBase.parse(remote: "git@github.com-tienan92it:acme/api-server.git\n"), base)
+        XCTAssertEqual(PullRequestBase.parse(remote: "git@github.com-work:acme/api-server.git"), base)
+        XCTAssertEqual(PullRequestBase.parse(remote: "git@github.com_2:acme/api-server"), base)
+        XCTAssertEqual(PullRequestBase.parse(remote: "ssh://git@github.comX/acme/api-server.git"), base)
         XCTAssertNil(PullRequestBase.parse(remote: "git@github.comX"), "an alias with no separator and no path")
         XCTAssertNil(PullRequestBase.parse(remote: "git@github.com-work"), "an alias with no separator and no path")
     }

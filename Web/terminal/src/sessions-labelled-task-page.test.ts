@@ -18,7 +18,7 @@ const NOW = Date.now();
 const W = "/w";
 const BASE = "https://github.com/tienan92it/kitterm/pull/";
 const kitterm: ProjectSummary = { id: "kitterm", name: "kitterm", root: `${W}/kitterm`, registered: true, knowledge: "docs/goals", pullRequestBase: BASE };
-const mdp: ProjectSummary = { id: "mdp", name: "market-data-pipeline", root: `${W}/market-data-pipeline`, registered: true, knowledge: "docs/goals" };
+const mdp: ProjectSummary = { id: "mdp", name: "media-asset-pipeline", root: `${W}/media-asset-pipeline`, registered: true, knowledge: "docs/goals" };
 const ref = (p: ProjectSummary) => ({ id: p.id, name: p.name, root: p.root, registered: p.registered });
 const rangeOf = (query: URLSearchParams): DayRange => ({ from: query.get("from") ?? "", to: query.get("to") ?? "" });
 
@@ -34,10 +34,10 @@ const foremanFlow: KnowledgeSummary = {
   tasks: [{ slug: "the-ci-is-the-second-floor", state: "pending" }, { slug: "the-pr-opens-first", state: "done", round: 1, pr: 176 }],
   rounds: [{ number: 1, started: "2026-09-29", costUSD: 5.23, pr: 176, correction: false }],
 };
-const onboarding: KnowledgeSummary = { project: "mdp", slug: "symbol-onboarding", status: "active", round: 3, budget: 3, tasks: [] };
+const onboarding: KnowledgeSummary = { project: "mdp", slug: "catalog-import", status: "active", round: 3, budget: 3, tasks: [] };
 
 const routes: Record<string, unknown> = {
-  "/api/sessions": { ok: true, sessions: [crewOf(kitterm, "crew-kitterm", "foreman-flow", "the-dashboard-shows-the-open-pr", "176"), crewOf(mdp, "crew-mdp", "symbol-onboarding", "map-the-path", "41")] },
+  "/api/sessions": { ok: true, sessions: [crewOf(kitterm, "crew-kitterm", "foreman-flow", "the-dashboard-shows-the-open-pr", "176"), crewOf(mdp, "crew-mdp", "catalog-import", "upload-the-images", "48")] },
   "/api/projects": { projects: [kitterm, mdp] },
   "/api/projects/kitterm/knowledge": { ok: true, project: "kitterm", goals: [foremanFlow] },
   "/api/projects/mdp/knowledge": { ok: true, project: "mdp", goals: [onboarding] },
@@ -89,17 +89,17 @@ describe("the painted labelled task", () => {
       ["row-line", "crew-kitterm"],
       ["line-task", "the-ci-is-the-second-floor"],
       ["line-task", "the-pr-opens-first"],
-      ["line-task", "map-the-path"],
+      ["line-task", "upload-the-images"],
       ["row-line", "crew-mdp"],
     ]);
   });
 
   it("prints the PR as plain text for a project with no pullRequestBase", () => {
-    const task = taskNamed("map-the-path");
+    const task = taskNamed("upload-the-images");
     // Chartered in round 6 of `sessions-workflow`: the number is on the goal's line,
     // as plain text.
-    expect(cellsOf(task)).toEqual(["line-name=map-the-path", "state running=[build]", "cost=–@2!"]);
-    expect(goalNamed("symbol-onboarding").querySelector(".pr")?.textContent).toBe("PR #41");
-    expect(linkIn(goalNamed("symbol-onboarding").querySelector(".pr") ?? undefined)).toBeNull();
+    expect(cellsOf(task)).toEqual(["line-name=upload-the-images", "state running=[build]", "cost=–@2!"]);
+    expect(goalNamed("catalog-import").querySelector(".pr")?.textContent).toBe("PR #48");
+    expect(linkIn(goalNamed("catalog-import").querySelector(".pr") ?? undefined)).toBeNull();
   });
 });

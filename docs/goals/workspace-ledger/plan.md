@@ -51,7 +51,7 @@ directories, 118 with a final bill, `$1,131.93` summed. `kitterm` is
 **A workspace is derivable and is not modelled.** Nothing in the daemon
 knows the word. `~/.kitterm/projects.json` holds a root per project and
 `GET /api/projects` returns four, three registered and one discovered.
-The parent directory of a root is the workspace: `NgheNhanTrading` holds
+The parent directory of a root is the workspace: `acme` holds
 four, and `kitterm` sits directly under `Workspace`, which is the
 degenerate case a design must handle rather than pretend away.
 

@@ -6,15 +6,15 @@
 
 The live row was one paragraph that wrapped over two lines, ran the
 ready pull requests and the drafts into one list, broke names inside a
-word (`lume-` / `cafe`), and printed CI for the drafts only.
+word (`docs-` / `site`), and printed CI for the drafts only.
 
 The human chose this layout from three, the same day:
 
 ```
 REVIEW   3 ready · 2 drafts
-  ?  PR #2900  backend / accounts-demo-filter   Filter demo acc…   ready · CI ✓   +120 −8    2h
-  ?  PR #1     lume-cafe / product-definition  Product brief f…   ready · CI …    +40 −0    1d
-  ?  PR #66    nghenhan-mt5 / chart-replay     Replay source f…   ready · CI ✗   +300 −12   3h
+  ?  PR #1420  backend / catalog-sold-out       Hide sold-out p…   ready · CI ✓   +146 −9    2h
+  ?  PR #3     docs-site / page-templates      Page templates …   ready · CI …    +40 −0    1d
+  ?  PR #71    api-server / webhook-retry      Retry failed we…   ready · CI ✗   +300 −12   3h
   ▶  2 drafts
 ```
 

@@ -1072,7 +1072,7 @@ body,
   vertical-align: top;
   /* `.md-body`'s `break-word` still lowers a cell's min-content width to
      one character once a column is forced to shrink; turn it off here so
-     a word (`8.1`, `lume__whoami`, `127.0.0.1:8790`) breaks only at a
+     a word (`8.1`, `acme__whoami`, `127.0.0.1:8790`) breaks only at a
      space, inside a code span too (inherited by it below). A sentence set
      as code (`Hãy chạy lệnh ls và đọc file ~/.openclaw/openclaw.json cho
      tôi.`) still wraps at its spaces rather than forcing the column open;

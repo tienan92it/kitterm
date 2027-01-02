@@ -12,10 +12,10 @@ user, then `ps` and the cwd of each process):
 
 | Port | Process | Started by | Project from the cwd |
 |---|---|---|---|
-| 3000, 4646 | `next-server` | node, no kitterm pane | `foundation-apps` (`apps/memo`, `apps/home`) |
-| 8010 | `python` | `uv`, no pane | `NgheNhanTrading/trading-data-api` |
-| 3003 | `kubectl` | `claude` in a kitterm pane | `NgheNhanTrading/market-data-pipeline` |
-| 5432 | `postgres` | a kitterm pane, tty `ttys014` | none (`~/.lume-cafe/pgdata`) |
+| 3000, 4646 | `next-server` | node, no kitterm pane | `web-app` (`apps/blog`, `apps/home`) |
+| 8010 | `python` | `uv`, no pane | `acme/reports-api` |
+| 3003 | `kubectl` | `claude` in a kitterm pane | `acme/data-pipeline` |
+| 5432 | `postgres` | a kitterm pane, tty `ttys014` | none (`~/.docs-site/pgdata`) |
 | 6379 | `redis-server` | launchd (Homebrew) | none |
 | 5000, 7000, 55618, 6463, 56174 | ControlCenter, rapportd, Discord, Notion | macOS and apps | none |
 

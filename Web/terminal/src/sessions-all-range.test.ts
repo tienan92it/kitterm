@@ -78,7 +78,7 @@ describe("WHERE", () => {
     const panel = wherePanel("project", { report: rAll, yield: yAll, projects, goals: fleet, range: allRange })!;
     expect(panel.rows.map((r) => [r.name, r.spend, r.count, r.units, r.rate])).toEqual([
       ["kitterm", "$170.00", "2 goals", "4 PRs", "$42.50/PR"],
-      ["market-data-pipeline", "$20.00", "1 goal", DASH, DASH],
+      ["media-asset-pipeline", "$20.00", "1 goal", DASH, DASH],
       ["no project", "$5.00", "3%", DASH, DASH],
     ]);
     expect(panel.summary).toBe("$190.00 in 2 repositories · 4 merged PRs · 2,000 lines · 2 releases");
@@ -129,7 +129,7 @@ describe("the tree", () => {
       ["kitterm", ["$170.00"]],
       ["alpha", ["$30.00"]],
       ["beta", ["$5.00"]],
-      ["market-data-pipeline", ["$20.00"]],
+      ["media-asset-pipeline", ["$20.00"]],
       ["gamma", ["$20.00"]],
     ]);
   });

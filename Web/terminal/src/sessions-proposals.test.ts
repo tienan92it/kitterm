@@ -19,7 +19,7 @@ import {
 // stays, because that goal's next round waits on it.
 
 const kitterm = { id: "kitterm", name: "kitterm", root: "/w/kitterm", registered: true };
-const pipeline = { id: "market-data-pipeline", name: "market-data-pipeline", root: "/w/t/market-data-pipeline", registered: true };
+const pipeline = { id: "data-pipeline", name: "data-pipeline", root: "/w/t/data-pipeline", registered: true };
 
 function goal(project: string, slug: string, status: string | undefined, proposals: number, lastRound: number): KnowledgeSummary {
   return {
@@ -48,10 +48,10 @@ const kittermGoals: KnowledgeSummary[] = [
   goal("kitterm", "projects-and-knowledge", "done", 9, 8),
   goal("kitterm", "steady-suite", "done", 1, 2),
 ];
-// `market-data-pipeline`: one goal waiting on the human's direction, one done.
+// `data-pipeline`: one goal waiting on the human's direction, one done.
 const pipelineGoals: KnowledgeSummary[] = [
-  goal("market-data-pipeline", "symbol-onboarding", "waiting", 2, 6),
-  goal("market-data-pipeline", "session-aware-sink-health", "done", 2, 2),
+  goal("data-pipeline", "catalog-import", "waiting", 2, 6),
+  goal("data-pipeline", "stock-aware-sync-health", "done", 2, 2),
 ];
 const entries = [
   ...kittermGoals.map((summary) => ({ project: kitterm, summary })),
@@ -78,7 +78,7 @@ describe("proposedItems on the live tree", () => {
     const items = proposedItems(entries);
     expect(items.map((item) => [item.project.id, item.summary.slug, item.count])).toEqual([
       ["kitterm", "workspace-ledger", 3],
-      ["market-data-pipeline", "symbol-onboarding", 2],
+      ["data-pipeline", "catalog-import", 2],
     ]);
   });
 
@@ -114,7 +114,7 @@ describe("lineProposals", () => {
     const [, , , , , , , , , knowledge] = kittermGoals;
     expect(lineProposals("kitterm", knowledge, proposed)).toEqual({ count: 9, path: "projects-and-knowledge/STATE.md" });
     const [, sink] = pipelineGoals;
-    expect(lineProposals("market-data-pipeline", sink, proposed)).toEqual({ count: 2, path: "session-aware-sink-health/STATE.md" });
+    expect(lineProposals("data-pipeline", sink, proposed)).toEqual({ count: 2, path: "stock-aware-sync-health/STATE.md" });
     const stopped = goal("kitterm", "dropped", "stopped", 1, 3);
     expect(lineProposals("kitterm", stopped, proposedItems([{ project: kitterm, summary: stopped }]))).toEqual({
       count: 1, path: "dropped/STATE.md",
@@ -125,7 +125,7 @@ describe("lineProposals", () => {
     const [ledger] = kittermGoals;
     expect(lineProposals("kitterm", ledger, proposed)).toBeNull();
     const [onboarding] = pipelineGoals;
-    expect(lineProposals("market-data-pipeline", onboarding, proposed)).toBeNull();
+    expect(lineProposals("data-pipeline", onboarding, proposed)).toBeNull();
   });
 
   it("gives nothing to a goal whose STATE.md lists no proposal", () => {
@@ -138,13 +138,13 @@ describe("lineProposals", () => {
     const [ledger] = kittermGoals;
     const dismissed = new Set([dismissKey("kitterm", "workspace-ledger", 5)]);
     const after = proposedItems(entries, dismissed);
-    expect(after.map((item) => item.summary.slug)).toEqual(["symbol-onboarding"]);
+    expect(after.map((item) => item.summary.slug)).toEqual(["catalog-import"]);
     expect(lineProposals("kitterm", ledger, after)).toEqual({ count: 3, path: "workspace-ledger/STATE.md" });
   });
 
   it("tells the same slug apart by project, and links the root STATE.md for a summary with no slug", () => {
-    const same = goal("kitterm", "symbol-onboarding", "active", 1, 1);
-    expect(lineProposals("kitterm", same, proposed)).toEqual({ count: 1, path: "symbol-onboarding/STATE.md" });
+    const same = goal("kitterm", "catalog-import", "active", 1, 1);
+    expect(lineProposals("kitterm", same, proposed)).toEqual({ count: 1, path: "catalog-import/STATE.md" });
     expect(lineProposals("kitterm", { project: "kitterm", proposals: 2 }, [])).toEqual({ count: 2, path: "STATE.md" });
   });
 });

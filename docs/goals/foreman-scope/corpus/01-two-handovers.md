@@ -7,15 +7,15 @@ the foreman before it.
 
 The human runs two foremen on one daemon: one in
 `/Users/antran/Workspace/kitterm` for kitterm, one in
-`/Users/antran/Workspace/NgheNhanTrading` for backend, backend-goals,
-infrastructure, market-data-pipeline and nghenhan-mt5. The skill says the
+`/Users/antran/Workspace/acme` for backend, backend-goals,
+infrastructure, data-pipeline and api-server. The skill says the
 opposite: "One foreman runs per daemon and serves every project", and "When
 `list_sessions label="crew:foreman"` shows a live session that is not
 yours, stop and tell the human."
 
 On 2026-09-25 the human told a new pane "you are the kitterm foreman,
 archive the old one". The pane found a live `crew:foreman` session in the
-NgheNhanTrading workspace, read the NgheNhanTrading projects' goal files,
+acme workspace, read the acme projects' goal files,
 and archived that session (`D7D30375`), which ended its `claude`. The human
 was angry; the conversation survived only because it had been resumed in
 another pane. That foreman then archived itself on the human's word. The
