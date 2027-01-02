@@ -112,11 +112,20 @@ decision moves to `docs/adr/`.
   black, so on a light theme a sunken well (the preview's code) is dark
   under dark text (2026-10-16, `markdown-preview` round 2).
 
+- The daemon writes `last-run.json` before it binds its port, so the pid in
+  that file does not mean that a request can connect. A test that sends a
+  request to a real `serve` waits for `/api/health` first (2027-01-02,
+  PR #237).
+- `runDaemon` installs its `SIGTERM` handler shortly after the bind. A
+  `SIGTERM` between the two ends the daemon with no `stopped` record. This
+  is read from the code, not seen in a run (2027-01-02, PR #237).
+
 - `PreviousRunReportTests.testAKilledRunIsReportedAsUnrecordedWithItsPidTimeAndSessions`
   failed once on PR CI with "Could not connect to the server" on a docs-only
   PR and passed on the rerun: a real-daemon start race. Rerun it before you
   treat it as a regression (2026-10-14, chore `docs-refresh`). It failed a
-  second time on PR CI and passed on the rerun (2027-01-01, PR #236).
+  second time on PR CI and passed on the rerun (2027-01-01, PR #236). The
+  cause is removed (2027-01-02, PR #237): a new failure is no longer that race.
 
 - macOS gives another process's environment (`KERN_PROCARGS2`, the
   strings after argv) to the same user for a non-platform binary only:
